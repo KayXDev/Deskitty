@@ -1,0 +1,33 @@
+name: Construir
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pruebas del comportamiento
+        run: node --test tests/*.test.js
+      - name: Construir la app
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          case "$V" in [0-9]*) ;; *) V=1.0.0 ;; esac
+          ./scripts/construir.sh "$V"
+      - name: Abrir la app y comprobar que el gato se dibuja
+        run: ./build/Gatito.app/Contents/MacOS/Gatito --autoprueba
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gatito
+          path: build/Gatito.dmg
+      - name: Publicar la versión
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" build/Gatito.dmg --title "Gatito $GITHUB_REF_NAME" --generate-notes
