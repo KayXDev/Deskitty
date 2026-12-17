@@ -40,18 +40,42 @@ jobs:
           name: Deskitty
           path: build/Deskitty.dmg
 
+  windows:
+    needs: pruebas
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: Construir la app
+        shell: bash
+        run: go vet -unsafeptr=false ./... && go test ./web && ./scripts/construir-windows.sh
+      - name: Abrir la app y comprobar que el gato se dibuja
+        shell: pwsh
+        run: |
+          $p = Start-Process build/Deskitty.exe -ArgumentList --autoprueba -Wait -PassThru
+          Get-Content autoprueba.txt
+          exit $p.ExitCode
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Deskitty-Windows
+          path: build/Deskitty.exe
+
   publicar:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: mac
+    needs: [mac, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Deskitty
+          merge-multiple: true
       - name: Publicar la version
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" Deskitty.dmg --title "Deskitty $GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" Deskitty.dmg Deskitty.exe --title "Deskitty $GITHUB_REF_NAME" --generate-notes

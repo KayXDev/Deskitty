@@ -31,7 +31,7 @@ lipo -create "${LISTAS[@]}" -output "$APP/Contents/MacOS/Deskitty"
 rm -f build/Deskitty-arm64 build/Deskitty-x86_64
 sed "s/__VERSION__/$VERSION/g" app/Info.plist > "$APP/Contents/Info.plist"
 cp -R web "$APP/Contents/Resources/web"
-rm -f "$APP/Contents/Resources/web/demo.html"
+rm -f "$APP/Contents/Resources/web/demo.html" "$APP"/Contents/Resources/web/*.go
 cp recursos/Deskitty.icns "$APP/Contents/Resources/"
 codesign --force --sign "${FIRMA:--}" "$APP"
 mkdir build/dmg && cp -R "$APP" build/dmg/ && ln -s /Applications build/dmg/Applications
