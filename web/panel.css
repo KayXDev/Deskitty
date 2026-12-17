@@ -1,0 +1,47 @@
+:root{--pared:#6fb3b8;--fuerte:#1f6a72;--hoja:#fff;--tinta:#22303a;--suave:#5d6c77;--raya:#dde4e8;--relleno:#eef3f4;--sobre:#fff}
+[data-color=gris]{--pared:#e7a78f;--fuerte:#a0452c;--relleno:#f7efec}
+[data-color=negro]{--pared:#e8bf57;--fuerte:#7d5600;--relleno:#f7f2e4}
+[data-color=blanco]{--pared:#8ea2df;--fuerte:#3b4fa0;--relleno:#eff1fa}
+@media (prefers-color-scheme:dark){
+ :root,[data-color]{--hoja:#1f272d;--tinta:#eef3f5;--suave:#a5b2bb;--raya:#37434b;--relleno:#2b353c;--fuerte:var(--pared);--sobre:#16212a}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--pared);color:var(--tinta);font:14px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;transition:background .35s;overflow-x:hidden;user-select:none;-webkit-user-select:none;cursor:default;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--fuerte);outline-offset:2px}
+.escena{position:relative;height:172px;flex:none}
+#nombre{position:absolute;left:20px;bottom:30px;width:440px;padding:2px 6px;border:0;border-radius:8px;background:none;color:#14232b;font-size:34px;line-height:1.15;font-weight:800;letter-spacing:-.02em;user-select:text;-webkit-user-select:text}
+#nombre:hover{background:#ffffff38}
+#nombre:focus{background:#ffffff80;outline:2px solid #14232b}
+#c{position:absolute!important;right:22px;left:auto!important;bottom:-32px!important;transform:none!important;z-index:2;cursor:pointer}
+.hoja{flex:1 0 auto;background:var(--hoja);border-radius:10px 10px 0 0;padding:24px 22px 18px;display:grid;grid-template-columns:1fr 1fr;gap:0 30px;align-content:start}
+.columna{display:flex;flex-direction:column;gap:20px;min-width:0}
+.acciones{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.acciones button{border:0;border-radius:10px;background:var(--relleno);padding:11px 4px 9px;font-weight:600;display:grid;justify-items:center;gap:5px}
+.acciones button:hover{background:color-mix(in srgb,var(--pared) 34%,var(--hoja))}
+.acciones button:active{transform:translateY(1px)}
+.acciones svg{width:24px;height:24px;fill:none;stroke:var(--fuerte);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{padding:0;margin-bottom:7px;font-weight:700}
+.pelos{display:flex;gap:6px}
+.pelos label{flex:1;display:grid;justify-items:center;gap:1px;padding:5px 2px 6px;border-radius:10px;color:var(--suave);font-size:13px}
+.pelos canvas{width:66px;height:56px}
+.pelos label:hover{background:var(--relleno)}
+.pelos label:has(:checked){background:var(--relleno);color:var(--tinta);font-weight:700;box-shadow:inset 0 0 0 2px var(--fuerte)}
+input[type=radio]{position:absolute;opacity:0;pointer-events:none}
+label:has(input[type=radio]:focus-visible){outline:2px solid var(--fuerte);outline-offset:2px}
+.tira{display:flex;background:var(--relleno);border-radius:9px;padding:3px}
+.tira label{flex:1;text-align:center;padding:5px 4px;border-radius:7px;color:var(--suave);font-weight:600}
+.tira label:has(:checked){background:var(--fuerte);color:var(--sobre)}
+.lista label{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid var(--raya)}
+.lista label:last-child{border-bottom:1px solid var(--raya)}
+.lista input{appearance:none;-webkit-appearance:none;margin:0;width:38px;height:22px;border-radius:11px;background:var(--suave);position:relative;transition:background .15s;flex:none}
+.lista input::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--hoja);transition:left .15s}
+.lista input:checked{background:var(--fuerte)}
+.lista input:checked::after{left:19px}
+.pie{display:flex;justify-content:space-between;margin:auto -8px 0}
+.pie button{border:0;background:none;border-radius:8px;padding:6px 8px;color:var(--suave);font-weight:600}
+.pie button:hover{background:var(--relleno);color:var(--tinta)}
+[hidden]{display:none!important}
+@media (max-width:600px){.hoja{grid-template-columns:1fr;gap:20px}#nombre{width:calc(100% - 200px)}#c{right:-18px}html{overflow-x:hidden}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}

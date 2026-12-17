@@ -99,10 +99,9 @@ type desenfoque struct { // DWM_BLURBEHIND
 
 const (
 	wmDestroy        = 0x0002
+	wmSize           = 0x0005
+	wmDpi            = 0x02E0
 	wmEraseBkgnd     = 0x0014
-	wmClose          = 0x0010
-	wmSetFont        = 0x0030
-	wmCommand        = 0x0111
 	wmTimer          = 0x0113
 	wmLButtonDown    = 0x0201
 	wmLButtonUp      = 0x0202
@@ -113,6 +112,8 @@ const (
 	wmIcono          = wmApp + 1
 	wmMenu           = wmApp + 2
 	wmGancho         = wmApp + 3
+	wmAbrir          = wmApp + 4
+	wmCerrar         = wmApp + 5
 
 	wsPopup         = 0x80000000
 	wsExTopmost     = 0x00000008

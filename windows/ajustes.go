@@ -18,6 +18,7 @@ type ajustes struct {
 	Planta   bool    `json:"planta"`
 	Ahorro   bool    `json:"ahorro"`
 	Descanso int     `json:"descanso"`
+	Visto    bool    `json:"visto"`
 }
 
 func leeAjustes(carpeta string) ajustes {

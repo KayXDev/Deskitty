@@ -22,7 +22,9 @@ type gatito struct {
 	ajustes
 	carpeta, antes            string
 	ventana, instancia, icono uintptr
-	dialogo, caja             uintptr
+	panel                     uintptr
+	panelNav                  *navegador
+	entorno                   entorno
 	nav                       navegador
 	cargado, enMenu           bool
 	oculto, apagada           bool
@@ -36,10 +38,12 @@ type gatito struct {
 func main() {
 	runtime.LockOSThread()
 	g := &gatito{arranque: time.Now()}
+	reabre := false
 	for _, a := range os.Args[1:] {
 		g.prueba = g.prueba || a == "--autoprueba"
+		reabre = reabre || a == "--reabre"
 	}
-	if !unica() {
+	if !unica(reabre) {
 		return
 	}
 	llama(user32, "SetProcessDpiAwarenessContext", ^uintptr(3)) // por monitor, v2
@@ -55,8 +59,9 @@ func main() {
 	g.creaVentana()
 	go vigilaRaton(g.ventana)
 	g.ponIcono(0)
-	g.nav.respuesta = g.responde
-	g.nav.crear(g.ventana, g.carpeta, web.Pagina(), g.listo, g.fallo, g.reabre)
+	g.nav.respuesta, g.nav.transparente = g.responde, true
+	g.entorno.fallo, g.entorno.caido = g.fallo, g.reabre
+	g.entorno.arrancar(g.carpeta, func() { g.nav.abrir(&g.entorno, g.ventana, web.Pagina("gato"), g.listo) })
 	if g.prueba {
 		time.AfterFunc(60*time.Second, func() { g.resultado("FALLO: el gato no ha cargado a tiempo", 1) })
 	}
@@ -66,16 +71,13 @@ func main() {
 		if int32(llama(user32, "GetMessageW", uintptr(unsafe.Pointer(&m)), 0, 0, 0)) <= 0 {
 			return
 		}
-		if g.dialogo != 0 && llama(user32, "IsDialogMessageW", g.dialogo, uintptr(unsafe.Pointer(&m))) != 0 {
-			continue
-		}
 		llama(user32, "TranslateMessage", uintptr(unsafe.Pointer(&m)))
 		llama(user32, "DispatchMessageW", uintptr(unsafe.Pointer(&m)))
 	}
 }
 
 // unica deja una sola copia abierta. Al reabrirse tras un fallo, espera a que se cierre la anterior.
-func unica() bool {
+func unica(reabre bool) bool {
 	crear := kernel32.NewProc("CreateMutexW")
 	for i := 0; i < 15; i++ {
 		h, _, err := crear.Call(0, 0, ptr(texto("DeskittyUnica")))
@@ -83,6 +85,12 @@ func unica() bool {
 			return true
 		}
 		_ = syscall.CloseHandle(syscall.Handle(h))
+		// si ya está abierto, abrirlo otra vez muestra su ventana
+		if otra := llama(user32, "FindWindowW", ptr(texto("Deskitty")), 0); otra != 0 && !reabre {
+			llama(user32, "AllowSetForegroundWindow", ^uintptr(0))
+			llama(user32, "PostMessageW", otra, wmAbrir, 0, 0)
+			return false
+		}
 		time.Sleep(200 * time.Millisecond)
 	}
 	return false
@@ -95,7 +103,7 @@ func (g *gatito) creaVentana() {
 	flecha := llama(user32, "LoadCursorW", 0, 32512)
 	for _, c := range []claseVentana{
 		{Proc: syscall.NewCallback(g.proc), Nombre: texto("Deskitty")},
-		{Proc: syscall.NewCallback(g.procDialogo), Nombre: texto("DeskittyDialogo"), Fondo: 16},
+		{Proc: syscall.NewCallback(g.procPanel), Nombre: texto("DeskittyPanel"), Fondo: 6},
 	} {
 		c.Tam, c.Instancia, c.Cursor, c.Icono = uint32(unsafe.Sizeof(c)), g.instancia, flecha, g.icono
 		llama(user32, "RegisterClassExW", uintptr(unsafe.Pointer(&c)))
@@ -154,12 +162,20 @@ func (g *gatito) proc(h uintptr, tipo uint32, w, l uintptr) uintptr {
 	case wmEraseBkgnd:
 		return 1
 	case wmIcono:
-		if l&0xffff == wmLButtonUp || l&0xffff == wmRButtonUp {
+		if l&0xffff == wmLButtonUp {
+			g.abreVentana()
+		} else if l&0xffff == wmRButtonUp {
 			g.menu()
 		}
 		return 0
 	case wmMenu:
 		g.menu()
+		return 0
+	case wmAbrir:
+		g.abreVentana()
+		return 0
+	case wmCerrar:
+		llama(user32, "DestroyWindow", g.ventana)
 		return 0
 	case wmPowerBroadcast:
 		if w == 0x8013 && l != 0 { // cambio de un ajuste de energía
@@ -197,6 +213,11 @@ func (g *gatito) listo() {
 	g.cargado = true
 	g.aplica(true)
 	g.programa(100)
+	if !g.Visto && !g.prueba {
+		g.Visto = true
+		g.ajustes.guarda(g.carpeta)
+		g.abreVentana()
+	}
 }
 
 func (g *gatito) aplica(saluda bool) {
@@ -207,6 +228,7 @@ func (g *gatito) aplica(saluda bool) {
 	g.nav.js(fmt.Sprintf("color(%s);tamano(%g);subirVentanas(%t);planta(%t);descanso(%d);llamar(%s,'%s',%t);ahorro(%t)",
 		literal(a.Color), a.Talla, a.Ventanas, a.Planta, a.Descanso, literal(a.Nombre), l, saluda, a.Ahorro || ahorroWindows()))
 	g.antes, g.repaso = "", time.Time{}
+	g.enviaEstado()
 }
 
 func ahorroWindows() bool {
@@ -307,7 +329,7 @@ func (g *gatito) listaVentanas() string {
 	e := g.escala()
 	var partes []string
 	for _, h := range todas {
-		if h == g.ventana || h == g.dialogo || llama(user32, "IsWindowVisible", h) == 0 || llama(user32, "IsIconic", h) != 0 {
+		if h == g.ventana || llama(user32, "IsWindowVisible", h) == 0 || llama(user32, "IsIconic", h) != 0 {
 			continue
 		}
 		estilo := llama(user32, "GetWindowLongPtrW", h, ^uintptr(19))
@@ -348,7 +370,7 @@ func (g *gatito) fallo(por string) {
 func (g *gatito) reabre() {
 	if time.Since(g.arranque) > 30*time.Second {
 		if exe, err := os.Executable(); err == nil {
-			_ = exec.Command(exe).Start()
+			_ = exec.Command(exe, "--reabre").Start()
 		}
 	}
 	g.ponIcono(2)

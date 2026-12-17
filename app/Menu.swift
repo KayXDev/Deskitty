@@ -11,9 +11,7 @@ extension Delegado {
     /// El menú se rehace al abrirlo, así las marcas siempre están al día.
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        let nombre = NSMenuItem(title: ajustes.string(forKey: "nombre") ?? "Gatito", action: nil, keyEquivalent: "")
-        nombre.isEnabled = false
-        menu.addItem(nombre)
+        opcion(menu, T("Abrir Deskitty…", "Open Deskitty…"), #selector(abrirVentana))
         menu.addItem(.separator())
         opcion(menu, T("Ven aquí", "Come here"), #selector(ven))
         opcion(menu, T("Dar de comer", "Feed"), #selector(comer))
@@ -36,7 +34,6 @@ extension Delegado {
         submenu(menu, T("Recordar descanso", "Break reminder"), [0, 25, 45, 60]
             .map { ($0 == 0 ? T("Nunca", "Never") : T("Cada \($0) min", "Every \($0) min"),
                     NSNumber(value: $0) as Any, $0 == descanso) }, #selector(cambiaDescanso(_:)))
-        opcion(menu, T("Cambiar nombre…", "Rename…"), #selector(cambiaNombre))
         menu.addItem(.separator())
 
         opcion(menu, T("Subir a las ventanas", "Climb on windows"), #selector(alternaVentanas),
@@ -102,22 +99,5 @@ extension Delegado {
             NSApp.activate(ignoringOtherApps: true)
             NSAlert(error: error).runModal()
         }
-    }
-
-    @objc func cambiaNombre() {
-        let aviso = NSAlert()
-        aviso.messageText = T("¿Cómo se llama tu gato?", "What's your cat's name?")
-        aviso.addButton(withTitle: T("Guardar", "Save"))
-        aviso.addButton(withTitle: T("Cancelar", "Cancel"))
-        let campo = NSTextField(frame: NSRect(x: 0, y: 0, width: 220, height: 24))
-        campo.stringValue = ajustes.string(forKey: "nombre") ?? ""
-        aviso.accessoryView = campo
-        aviso.window.initialFirstResponder = campo
-        NSApp.activate(ignoringOtherApps: true)
-        guard aviso.runModal() == .alertFirstButtonReturn else { return }
-        let nuevo = String(campo.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).prefix(24))
-        guard !nuevo.isEmpty else { return }
-        ajustes.set(nuevo, forKey: "nombre")
-        aplicarAjustes(saludar: true)
     }
 }

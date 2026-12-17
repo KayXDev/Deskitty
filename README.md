@@ -13,9 +13,11 @@
 - **Eats and gets petted.** Put down a bowl, or stroke the cat with the cursor. You can also pick it up and drop it.
 - **Reminds you to take breaks**, if you want it to.
 
+<p align="center"><img src="recursos/ventana.png" width="640" alt="The Deskitty window, with the cat sitting on its edge: play buttons, coat colours, size, break reminder and settings"></p>
+
 Choose from four coats and three sizes, and give it a name. The app is in English or Spanish, depending on your system's language.
 
-Everything is in the menu: right-click the cat, or click its icon in the menu bar (Mac) or the system tray (Windows).
+Everything is in the Deskitty window: open the app again, or click its icon in the menu bar (Mac) or the system tray (Windows). Right-clicking the cat gives you the same options as a menu.
 
 ## Install
 

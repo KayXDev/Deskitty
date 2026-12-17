@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-//go:embed gato.html gato.css *.js
+//go:embed *.html *.css *.js
 var archivos embed.FS
 
 func leer(nombre string) string {
@@ -19,9 +19,9 @@ func leer(nombre string) string {
 	return string(b)
 }
 
-// Pagina devuelve gato.html con los estilos y los scripts incluidos.
-func Pagina() string {
-	h := strings.Replace(leer("gato.html"), `<link rel="stylesheet" href="gato.css">`, "<style>"+leer("gato.css")+"</style>", 1)
+// Pagina devuelve una página (gato o panel) con los estilos y los scripts incluidos.
+func Pagina(nombre string) string {
+	h := strings.Replace(leer(nombre+".html"), `<link rel="stylesheet" href="`+nombre+`.css">`, "<style>"+leer(nombre+".css")+"</style>", 1)
 	return regexp.MustCompile(`<script src="([a-z]+\.js)"></script>`).ReplaceAllStringFunc(h, func(s string) string {
 		return fmt.Sprintf("<script>%s</script>", leer(strings.Split(s, `"`)[1]))
 	})

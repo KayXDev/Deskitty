@@ -30,6 +30,9 @@ const (
 	webAlNavegar     = 15
 	webAlFallar      = 25
 	webEjecutar      = 29
+	webAlMensaje     = 34
+	mensajeTexto     = 5
+	controlCerrar    = 24
 	ajusteEstado     = 10
 	ajusteDesarrollo = 12
 	ajusteMenus      = 14
@@ -49,6 +52,7 @@ var (
 	iidEjecutado   = guid{0x49511172, 0xcc67, 0x4bca, [8]byte{0x99, 0x23, 0x13, 0x71, 0x12, 0xf4, 0xc4, 0xcc}}
 	iidNavegado    = guid{0xd33a35bf, 0x1c49, 0x4f98, [8]byte{0x93, 0xab, 0x00, 0x6e, 0x05, 0x33, 0xfe, 0x1c}}
 	iidFallo       = guid{0x79e0aea4, 0x990b, 0x42d9, [8]byte{0xaa, 0x1d, 0x0f, 0xcc, 0x2e, 0x5b, 0xc7, 0xf1}}
+	iidMensaje     = guid{0x57213f19, 0x00e6, 0x49fa, [8]byte{0x8e, 0x07, 0x89, 0x8e, 0xa0, 0x1e, 0xcb, 0xd2}}
 	iidControl2    = guid{0xc979903e, 0xd4ca, 0x4228, [8]byte{0x92, 0xeb, 0x47, 0xee, 0x3f, 0xa9, 0x6e, 0xab}}
 )
 
@@ -95,60 +99,92 @@ func nuevoManejador(iid guid, fn func(a, b uintptr)) uintptr {
 	return uintptr(unsafe.Pointer(m))
 }
 
-type navegador struct {
-	ventana     uintptr
-	controlador *com
-	web         *com
-	nada        uintptr // para órdenes de las que no hace falta respuesta
-	alResponder uintptr
-	respuesta   func(string)
+// entorno es el WebView2 arrancado; de él salen todas las páginas.
+type entorno struct {
+	com   *com
+	fallo func(string)
+	caido func()
 }
 
-// crear arranca WebView2. listo se llama cuando la página ha cargado.
-func (n *navegador) crear(ventana uintptr, carpeta, pagina string, listo func(), fallo func(string), caido func()) {
-	n.ventana = ventana
+// navegador es una página dentro de una ventana.
+type navegador struct {
+	ventana      uintptr
+	controlador  *com
+	web          *com
+	nada         uintptr // para órdenes de las que no hace falta respuesta
+	alResponder  uintptr
+	respuesta    func(string) // resultado de pregunta
+	mensaje      func(string) // lo que la página envía por su cuenta
+	transparente bool
+	cerrado      bool
+}
+
+func (en *entorno) arrancar(carpeta string, listo func()) {
 	dll := filepath.Join(carpeta, "WebView2Loader.dll")
 	if b, err := os.ReadFile(dll); err != nil || len(b) != len(cargador) {
 		if err := os.WriteFile(dll, cargador, 0o644); err != nil {
-			fallo(err.Error())
+			en.fallo(err.Error())
 			return
 		}
 	}
 	lib, err := syscall.LoadDLL(dll)
 	if err != nil {
-		fallo(err.Error())
+		en.fallo(err.Error())
 		return
 	}
 	crear, err := lib.FindProc("CreateCoreWebView2EnvironmentWithOptions")
 	if err != nil {
-		fallo(err.Error())
+		en.fallo(err.Error())
 		return
 	}
+	alEntorno := nuevoManejador(iidEntorno, func(hr, e uintptr) {
+		if int32(hr) < 0 || e == 0 {
+			en.fallo(fmt.Sprintf("environment %08x", uint32(hr)))
+			return
+		}
+		en.com = objeto(e)
+		en.com.llama(1) // AddRef
+		listo()
+	})
+	r, _, _ := crear.Call(0, ptr(texto(filepath.Join(carpeta, "WebView2"))), 0, alEntorno)
+	if int32(r) < 0 {
+		en.fallo(fmt.Sprintf("WebView2 %08x", uint32(r)))
+	}
+}
+
+// abrir carga una página en la ventana y llama a listo cuando ha cargado.
+func (n *navegador) abrir(en *entorno, ventana uintptr, pagina string, listo func()) {
+	n.ventana = ventana
 	n.nada = nuevoManejador(iidEjecutado, func(a, b uintptr) {})
 	n.alResponder = nuevoManejador(iidEjecutado, func(hr, json uintptr) {
-		if int32(hr) >= 0 && json != 0 {
+		if int32(hr) >= 0 && json != 0 && n.respuesta != nil {
 			n.respuesta(textoDe(json))
 		}
 	})
 	alControlar := nuevoManejador(iidControlador, func(hr, c uintptr) {
+		if n.cerrado {
+			return // se cerró la ventana antes de que terminara de abrirse
+		}
 		if int32(hr) < 0 || c == 0 {
-			fallo(fmt.Sprintf("controller %08x", uint32(hr)))
+			en.fallo(fmt.Sprintf("controller %08x", uint32(hr)))
 			return
 		}
 		n.controlador = objeto(c)
 		n.controlador.llama(1) // AddRef
 		n.controlador.llama(controlWebView, uintptr(unsafe.Pointer(&n.web)))
 		if n.web == nil {
-			fallo("webview")
+			en.fallo("webview")
 			return
 		}
-		var c2 *com
-		n.controlador.llama(0, uintptr(unsafe.Pointer(&iidControl2)), uintptr(unsafe.Pointer(&c2)))
-		if c2 == nil {
-			fallo("WebView2 runtime too old")
-			return
+		if n.transparente {
+			var c2 *com
+			n.controlador.llama(0, uintptr(unsafe.Pointer(&iidControl2)), uintptr(unsafe.Pointer(&c2)))
+			if c2 == nil {
+				en.fallo("WebView2 runtime too old")
+				return
+			}
+			c2.llama(control2Fondo, 0) // color 0,0,0,0
 		}
-		c2.llama(control2Fondo, 0) // color 0,0,0,0: fondo transparente
 		var a *com
 		n.web.llama(webAjustes, uintptr(unsafe.Pointer(&a)))
 		if a != nil {
@@ -159,23 +195,26 @@ func (n *navegador) crear(ventana uintptr, carpeta, pagina string, listo func(),
 		n.ajustar()
 		var ficha int64
 		n.web.llama(webAlNavegar, nuevoManejador(iidNavegado, func(_, _ uintptr) { listo() }), uintptr(unsafe.Pointer(&ficha)))
-		n.web.llama(webAlFallar, nuevoManejador(iidFallo, func(_, _ uintptr) { caido() }), uintptr(unsafe.Pointer(&ficha)))
+		n.web.llama(webAlFallar, nuevoManejador(iidFallo, func(_, _ uintptr) { en.caido() }), uintptr(unsafe.Pointer(&ficha)))
+		n.web.llama(webAlMensaje, nuevoManejador(iidMensaje, func(_, args uintptr) {
+			var t uintptr
+			if int32(objeto(args).llama(mensajeTexto, uintptr(unsafe.Pointer(&t)))) >= 0 && t != 0 && n.mensaje != nil {
+				m := textoDe(t)
+				llama(ole32, "CoTaskMemFree", t)
+				n.mensaje(m)
+			}
+		}), uintptr(unsafe.Pointer(&ficha)))
 		n.web.llama(webIrATexto, ptr(texto(pagina)))
 	})
-	alEntorno := nuevoManejador(iidEntorno, func(hr, e uintptr) {
-		if int32(hr) < 0 || e == 0 {
-			fallo(fmt.Sprintf("environment %08x", uint32(hr)))
-			return
-		}
-		ent := objeto(e)
-		ent.llama(1) // AddRef
-		if r := ent.llama(entornoCrearControlador, ventana, alControlar); int32(r) < 0 {
-			fallo(fmt.Sprintf("create controller %08x", uint32(r)))
-		}
-	})
-	r, _, _ := crear.Call(0, ptr(texto(filepath.Join(carpeta, "WebView2"))), 0, alEntorno)
-	if int32(r) < 0 {
-		fallo(fmt.Sprintf("WebView2 %08x", uint32(r)))
+	if r := en.com.llama(entornoCrearControlador, ventana, alControlar); int32(r) < 0 {
+		en.fallo(fmt.Sprintf("create controller %08x", uint32(r)))
+	}
+}
+
+func (n *navegador) cerrar() {
+	n.cerrado = true
+	if n.controlador != nil {
+		n.controlador.llama(controlCerrar)
 	}
 }
 
@@ -195,7 +234,11 @@ func (n *navegador) visible(si bool) {
 	}
 }
 
-func (n *navegador) js(codigo string) { n.web.llama(webEjecutar, ptr(texto(codigo)), n.nada) }
+func (n *navegador) js(codigo string) {
+	if n.web != nil && !n.cerrado {
+		n.web.llama(webEjecutar, ptr(texto(codigo)), n.nada)
+	}
+}
 
 func (n *navegador) pregunta(codigo string) {
 	n.web.llama(webEjecutar, ptr(texto(codigo)), n.alResponder)

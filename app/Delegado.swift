@@ -6,10 +6,13 @@ final class Capa: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { return true }
 }
 
-final class Delegado: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSMenuDelegate {
+final class Delegado: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSMenuDelegate,
+    NSWindowDelegate, WKScriptMessageHandler {
     var panel: NSPanel!
     var web: WKWebView!
     var icono: NSStatusItem!
+    var ventana: NSWindow?      // la ventana de Deskitty, ver Ventana.swift
+    var panelWeb: WKWebView?
     var reloj: Timer?
     var cargado = false
     var pantallaApagada = false
@@ -101,17 +104,24 @@ final class Delegado: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSM
         cambiaEnergia()
         ventanasAntes = ""
         proximoRepaso = .distantPast
+        enviarEstado()
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard webView === web else { return }
         cargado = true
         aplicarAjustes(saludar: true)
         programar(0.1)
-        if prueba { perform(#selector(hacerPrueba), with: nil, afterDelay: 4) }
+        if prueba {
+            perform(#selector(hacerPrueba), with: nil, afterDelay: 4)
+        } else if !ajustes.bool(forKey: "visto") {
+            ajustes.set(true, forKey: "visto")
+            abrirVentana()
+        }
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        cargado = false
+        if webView === web { cargado = false }
         webView.reload()
     }
 
@@ -152,11 +162,9 @@ final class Delegado: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSM
         guard let lista = CGWindowListCopyWindowInfo(opciones, kCGNullWindowID) as? [[String: Any]],
               let principal = NSScreen.screens.first else { return }
         let marco = zona()
-        let propio = Int(ProcessInfo.processInfo.processIdentifier)
         var partes: [String] = []
         for v in lista {
             guard (v[kCGWindowLayer as String] as? Int) == 0,
-                  (v[kCGWindowOwnerPID as String] as? Int) != propio,
                   (v[kCGWindowAlpha as String] as? Double ?? 1) > 0.1,
                   let id = v[kCGWindowNumber as String] as? Int,
                   let caja = v[kCGWindowBounds as String] as? [String: Any],
