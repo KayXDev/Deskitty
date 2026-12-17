@@ -16,7 +16,7 @@ test('juega con la pelota',()=>{const r=gato();r('raton(0,9000,false);pelota();v
 test('persigue el láser y se apaga',()=>{const r=gato();r('punteroLaser();raton(1000,300,false);var v=false;corre_(30,()=>{v=v||est=="zarpa"})');assert.ok(r('v&&laser<=0'))});
 test('se deja coger y cae sobre una ventana',()=>{const r=gato();
  r('ventanas([[5,300,300,600,250]]);pon("sentado",99);raton(x,40,false)');assert.ok(r('raton(x,40,true)>=10000'));
- r('avanza(1/60);corre_(1,()=>raton(600,600,true));raton(600,600,false);corre_(1.5)');assert.equal(r('y'),300);assert.equal(r('enc.id'),5);
+ r('avanza(1/60);corre_(1,()=>raton(600,600,true));raton(600,600,false);corre_(.8)');assert.equal(r('y'),300);assert.equal(r('enc.id'),5);
  r('pon("sentado",99);ventanas([[5,340,320,600,250]])');assert.equal(r('y'),320,'sigue a la ventana');
  r('ventanas([]);corre_(2)');assert.equal(r('y'),0,'cae si la ventana se cierra')});
 test('no roba clics lejos del gato',()=>{const r=gato();r('pon("sentado",99)');assert.ok(r('raton(x+400,300,false)<10000'));r('raton(x+400,300,true);avanza(1/60)');assert.ok(r('raton(x,40,true)<10000'))});
