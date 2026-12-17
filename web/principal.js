@@ -13,17 +13,45 @@ function dibujaPlanta(d){elT.width=Math.ceil(34*K*d);elT.height=Math.ceil(52*K*d
  c.strokeStyle='#eafff0';c.lineWidth=.8;c.beginPath();for(const[a,b]of[[14,14],[20,18],[14,23],[20,28],[6,21],[28,18]]){c.moveTo(a-1.3,b);c.lineTo(a+1.3,b-.8)}c.stroke();
  c.fillStyle='#ff7fa5';for(let i=0;i<5;i++){c.beginPath();c.arc(17+Math.cos(i*1.257)*2.6,6+Math.sin(i*1.257)*2.2,2.1,0,7);c.fill()}c.fillStyle='#ffd75e';c.beginPath();c.arc(17,6,1.5,0,7);c.fill();
  c.fillStyle='#3a9ea5';c.beginPath();c.moveTo(7,35);c.lineTo(27,35);c.lineTo(24.5,52);c.lineTo(9.5,52);c.fill();c.fillStyle='#57bfc4';c.beginPath();c.roundRect(5.5,32,23,5.5,1.5);c.fill()}
-// Marcas de uñas: un lienzo pequeño pegado al borde que se desvanece solo.
-let trz=[null,null],surcos=0;
-function empiezaMarcas(){const d=window.devicePixelRatio||1,w=24*K,h=90*K;elM.width=Math.ceil(w*d);elM.height=Math.ceil(h*d);elM.style.width=w+'px';elM.style.height=h+'px';
- elM.style.transition='none';elM.style.opacity=1;trz=[null,null];surcos=0;en(elM,ras.d>0?ras.e:ras.e-w,y+40*K);ver(elM,true)}
-function borraMarcas(s){elM.style.transition=s?`opacity ${s}s`:'none';elM.style.opacity=0}
-function marcas(){if(est!='rasca'){if(ras){ras=null;borraMarcas(6)}return}if(!ras||resto)return;const c=elM.getContext('2d'),q=elM.width/24;
- [0,.5].forEach((d,i)=>{const z=trazo(t,d);if(!z.ap){trz[i]=null;return}const Y=90-(82+z.h-40),o=trz[i];
-  if(!o){trz[i]={y:Y,x:[1.6,3.8,2.7][surcos]??-1};surcos++;return}if(o.x<0)return;
-  c.setTransform(ras.d*q,0,0,q,ras.d>0?0:elM.width,0);c.lineCap='round';
-  for(const[w,col,k]of[[.95,'#00000070',0],[.5,'#ffffffc0',.75]]){c.strokeStyle=col;c.lineWidth=w;c.beginPath();for(let j=0;j<4;j++){const s=u=>o.x+j*4.6+k+(u-45)*.05;c.moveTo(s(o.y),o.y);c.lineTo(s(Y),Y)}c.stroke()}
-  o.y=Y})}
+// --- Arañazos: cada pared guarda los suyos en un lienzo pegado a la ventana; se acumulan y la siguen ---
+const MW=72,MH=160;let paredesM=[],muro=null,vivos=[null,null];
+function empiezaMarcas(){vivos=[null,null];const v=vent.find(q=>q[0]==ras.id),sy=v?v[2]:0,off=sy-y;
+ muro=paredesM.find(m=>m.id==ras.id&&m.d==ras.d&&m.K==K&&Math.abs(m.off-off)<20*K);
+ if(!muro){const d=window.devicePixelRatio||1,el=document.createElement('canvas'),fondo=document.createElement('canvas');
+  el.width=fondo.width=Math.ceil(MW*K*d);el.height=fondo.height=Math.ceil(MH*K*d);el.className='marcas';el.style.width=MW*K+'px';el.style.height=MH*K+'px';
+  elM.appendChild(el);muro={id:ras.id,d:ras.d,K,off,el,fondo,n:0};paredesM.push(muro);if(paredesM.length>10)paredesM.shift().el.remove()}
+ else{paredesM.splice(paredesM.indexOf(muro),1);paredesM.push(muro)}
+ colocaMarcas()}
+function colocaMarcas(){for(const m of paredesM){const i=vent.findIndex(q=>q[0]==m.id),v=vent[i];let e=m.d>0?ancho():0,b=0;
+  if(m.id){if(!v){m.el.style.display='none';continue}e=m.d>0?v[1]:v[1]+v[3];b=v[2]-m.off;
+   const tapada=vent.slice(0,i).some(([,fx,fy,fw,fh])=>e+m.d*20*K>fx&&e+m.d*4*K<fx+fw&&fy>b+50*K&&fy-fh<b+125*K);
+   if(tapada){m.el.style.display='none';continue}}
+  else if(m.d>0)e=ancho()-MW*K;
+  m.el.style.display='block';en(m.el,m.id?(m.d>0?e:e-MW*m.K):e,b)}}
+window.limpiar=()=>{for(const m of paredesM)m.el.remove();paredesM=[];muro=null;vivos=[null,null]};
+// Un zarpazo son cuatro surcos con su propia forma, hondura y largo.
+function zarpazo(q){const flojo=Math.random()<.4,incl=az(-.2,.12),sep=az(3.2,4.6),pie=(ras.x-ras.e)*ras.d/K+43,cuantos=flojo?2:4;muro.n+=cuantos;
+ return Array.from({length:cuantos},(_,j)=>{const hondo=!flojo&&Math.random()<.6,ini=az(0,.2)+(j==0||j==3?.08:0);
+  return{x:pie+3+q.x+j*sep+az(-.6,.6),q:q.y,incl:incl+az(-.03,.03),curva:az(-1.5,1.5),ini,fin:az(.72,1),w:hondo?az(1.2,2.3):az(.3,.75),a:hondo?az(.8,1):az(.4,.7),
+   r:Array.from({length:28},()=>az(-1,1)),trozos:hondo?Array.from({length:3},()=>({u:az(.25,.95),s:Math.random()<.5?-1:1,l:az(1.4,3.4)})):[]}})}
+function surco(c,g,u){const a=g.ini,b=Math.min(u,g.fin);if(b-a<.03)return;const A=[],B=[],N=26;
+ const px=k=>g.x+g.incl*(k-.5)*44+Math.sin(k*Math.PI)*g.curva,py=k=>MH-(99-42*k)+g.q;
+ for(let i=0;i<=N;i++){const k=mez(a,b,i/N),s=(k-a)/(g.fin-a),w=g.w*Math.pow(Math.max(0,Math.sin(Math.PI*Math.min(1,Math.pow(s,.6)))),.6)*.5+.06;
+  A.push([px(k)-w-Math.max(0,g.r[i])*w*.35,py(k)]);B.push([px(k)+w+Math.max(0,-g.r[i])*w*.35,py(k)])}
+ const forma=(dx,dy,col)=>{c.fillStyle=col;c.beginPath();for(const p of A)c.lineTo(p[0]+dx,p[1]+dy);for(const p of B.slice().reverse())c.lineTo(p[0]+dx,p[1]+dy);c.fill()};
+ c.globalAlpha=g.a;forma(g.w*.36+.12,.25,'#ffffffb8');forma(-g.w*.2-.08,-.1,'#00000038');   // canto levantado que coge luz y sombra al otro lado
+ forma(0,0,'#57504a8c'); // fondo del surco
+ if(g.w>1){for(const[f,w,col]of[[.24,.34,'#15100d78'],[.7,.26,'#d9d2c8a0']]){c.lineWidth=g.w*w;c.strokeStyle=col;c.beginPath();for(let i=3;i<N-2;i++)c.lineTo(mez(A[i][0],B[i][0],f),A[i][1]);c.stroke()}}
+ for(const h of g.trozos){if(h.u>b)continue;const i=Math.round((h.u-a)/(b-a)*N);if(i<1||i>N)continue;const p=(h.s<0?A:B)[i];     // virutas pegadas al borde
+  for(const[o,col]of[[.45,'#00000055'],[0,'#f1ede6']]){c.fillStyle=col;c.beginPath();c.moveTo(p[0],p[1]-h.l*.6+o);c.quadraticCurveTo(p[0]+h.s*h.l+o,p[1]-h.l*.1+o,p[0]+h.s*h.l*.75+o,p[1]+h.l*.55+o);c.quadraticCurveTo(p[0]+h.s*h.l*.3+o,p[1]+h.l*.2+o,p[0],p[1]+h.l*.3+o);c.fill()}}
+ c.globalAlpha=1}
+function marcas(){if(est!='rasca'){if(ras)ras=null;if(vivos[0]||vivos[1])vivos.forEach((_,i)=>graba(i));return}
+ if(!ras||!muro||resto||angV)return;let hay=false;
+ [0,.5].forEach((d,i)=>{const z=trazo(t,d);if(z.ap){vivos[i]??={g:zarpazo(zar[i]),u:0};vivos[i].u=(17-z.h)/42;hay=true}else if(vivos[i]){graba(i);hay=true}});
+ if(hay)repinta()}
+function lapiz(m,el){const c=el.getContext('2d'),q=m.el.width/MW;c.setTransform(m.d*q,0,0,q,m.d>0?0:m.el.width,0);return c}
+function graba(i){const v=vivos[i];vivos[i]=null;if(!v||!muro)return;const c=lapiz(muro,muro.fondo);for(const g of v.g)surco(c,g,v.u);repinta()}
+function repinta(){const c=muro.el.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,muro.el.width,muro.el.height);c.drawImage(muro.fondo,0,0);const k=lapiz(muro,muro.el);for(const v of vivos)if(v)for(const g of v.g)surco(k,g,v.u)}
 function cuenco(){if(Math.abs(qC-com.q)<.04)return;qC=com.q;const d=window.devicePixelRatio||1;elC.width=Math.ceil(52*K*d);elC.height=Math.ceil(28*K*d);elC.style.width=52*K+'px';elC.style.height=28*K+'px';
  const c=elC.getContext('2d');c.scale(elC.width/52,elC.height/28);
  c.fillStyle='#8d4a24';for(let i=0;i<22*com.q;i++){const a=(i*7.3)%30;c.beginPath();c.arc(11+a,10-((i*5)%7)*com.q*(1-Math.abs(a-15)/17),2.6,0,7);c.fill()}
@@ -40,7 +68,7 @@ function extras(dt){if(kJ!=K)juguetes();
 function dice(s,seg=3.2){elB.textContent=s;bocaT=seg;habla=.8;ver(elB,true)}
 function cuadro(dt){for(let r=dt;r>1e-6;r-=1/60)avanza(Math.min(r,1/60));pinta(dt);extras(dt);cuadros++}
 // Imágenes por segundo según lo que esté haciendo: fluido al moverse, mínimo al descansar.
-function ritmo(){const lento=!resto&&!(pel&&(pel.m||pel.vx||pel.y))&&laser<=0&&!(pla&&!pla.q&&(pla.y||pla.vy));
+function ritmo(){const lento=!resto&&!angV&&!(pel&&(pel.m||pel.vx||pel.y))&&laser<=0&&!(pla&&!pla.q&&(pla.y||pla.vy));
  let f=60;if(lento){if(est=='duerme')f=10;else if(est=='tumbado')f=15;else if(est=='sentado'||est=='mimos')f=part.length?30:20;else if(est=='come'||est=='lava'||est=='bosteza'||est=='estira')f=30}
  return ahorroOn?Math.min(30,f):f}
 function bucle(a){const dt=Math.min(.15,(a-ult)/1000);ult=a;if(dt>0)cuadro(dt);sigue()}

@@ -9,40 +9,51 @@ const PIEL={
  gris:{sm:'#20283a',a:['#97a1ae','#a8b2be','#8791a0','#b7c0ca'],b:['#5f6978','#556070','#6d7787'],p:['#fbfcfe','#e9edf2','#ffffff'],o:['#76808f','#6b7584','#828c9a'],s:['#7d8796','#727c8b'],oreja:'#e3b4b2',nariz:'#d78b8f',ojo:['#f3d766','#c08a26'],l:'#2a303a'},
  negro:{sm:'#08070c',a:['#3a3741','#47434f','#312e38','#544f5d'],b:['#262430','#201e28','#2d2a36'],p:['#faf7f4','#e8e3df','#ffffff'],o:['#2b2832','#25222c','#33303a'],s:['#2c2933','#27242e'],oreja:'#8a6a72',nariz:'#b9787e',ojo:['#f6df62','#b99a22'],l:'#121016'},
  blanco:{sm:'#6a5546',a:['#f7f2ea','#fffdf9','#ebe3d7','#ffffff'],b:['#e2d3be','#d9c8b0','#eadfce'],p:['#ffffff','#faf6f0','#ffffff'],o:['#d9cfc1','#cfc4b4','#e2d9cc'],s:['#ddd3c5','#d3c8b8'],oreja:'#f3bdbb',nariz:'#e8959b',ojo:['#a9dcf5','#3f86c0'],l:'#5b4a42'}};
-let P,K=.85,cab,orj,TX={},version=0;
+let P,K=.85,cab,hoc,orj,TX={},version=0;
 
 // ---- pelo sobre tubos flexibles (cuerpo, cola, patas) ----
-function tubo(n,largo,ancho,color,av){const s=[];for(let i=0;i<n;i++){const z=i%6==0?-R(.1,1):i%23==0?R(.1,1):0,u=z<0?0:z>0?1:rnd(),v=R(-1,1);
-  s.push({u,v,z:z*Math.sqrt(1-v*v),l:R(.65,1.25)*largo,w:R(.7,1.25)*ancho,j:R(-.35,.35),c:color(u,v),k:i*3/n|0,av})}
- const G={};for(const q of s)(G[q.k+q.c]??=[]).push(q);return Object.keys(G).sort((a,b)=>a[0]-b[0]).map(k=>[k.slice(1),G[k]])}
+// Cada mechón vive en la superficie 3D del tubo: u a lo largo, v de lomo a tripa, s lado cercano o lejano.
+// Se agrupan por tramos (de atrás hacia delante) y por color, para pintar pocos trazos grandes.
+function tubo(n,largo,ancho,color,av,tramos){const s=[];for(let i=0;i<n*1.6;i++){const lado=i<n?1:-1,z=i%6==0?-R(.1,1):tramos!=-2&&i%(tramos>0?9:23)==0?R(.1,1):0,u=z<0?0:z>0?1:rnd(),v=R(-1,1),m=Math.sqrt(1-v*v);
+  const T=Math.abs(tramos),k=Math.min(T-1,u*T|0);
+  s.push({u,v,z:z*m,s:lado*Math.sqrt(Math.max(0,m*m-z*z*m*m)),l:R(.65,1.25)*largo,w:R(.7,1.25)*ancho,j:R(-.35,.35),c:color(u,v),k:(tramos>0?k:T-1-k)*2+i%2,av})}
+ const G={};for(const q of s)(G[String(q.k).padStart(2,'0')+q.c]??=[]).push(q);return Object.keys(G).sort((a,b)=>a.slice(0,2)-b.slice(0,2)).map(k=>[k.slice(2),G[k]])}
 const de=a=>a[rnd()*a.length|0];
 function texturas(){sem=7;
  const banda=(u,f,g)=>Math.sin(u*f+Math.sin(u*9)*.5)>g;
  TX.cuerpo=tubo(1200,10,2.45,(u,v)=>{const b=v+R(-.16,.16); // v<0 lomo, v>0 tripa
   if(u>.8&&b>.15+(1-u)*1.2)return de(P.p);if(b>.8)return de(P.p);
   if(banda(u+Math.abs(v)*.05+R(-.012,.012),33,.35)&&b<.5&&u<.88)return de(P.b);
-  if(b>.45)return de(P.s);if(b<-.82)return de(P.o);return de(P.a)},.55);
- TX.cola=tubo(500,11,2.2,(u,v)=>u>.9?de(P.p):banda(u+R(-.02,.02),30,.2)?de(P.b):v>.5?de(P.s):de(P.a),.8);
- const pa=(A,B)=>tubo(210,7.5,2.1,(u,v)=>u>.8+R(-.05,.05)?de(P.p):banda(u+R(-.02,.02),24,.45)&&u>.25?de(B):de(A),.45);
+  if(b>.45)return de(P.s);if(b<-.82)return de(P.o);return de(P.a)},.55,5);
+ TX.cola=tubo(500,11,2.2,(u,v)=>u>.9?de(P.p):banda(u+R(-.02,.02),30,.2)?de(P.b):v>.5?de(P.s):de(P.a),.8,-4);
+ const pa=(A,B)=>tubo(210,7.5,2.1,(u,v)=>u>.8+R(-.05,.05)?de(P.p):banda(u+R(-.02,.02),24,.45)&&u>.25?de(B):de(A),.45,-2);
  TX.cerca=pa(P.a,P.b);TX.lejos=pa(P.o,P.b);
- cab=horneaCabeza();orj=horneaOreja();version++}
+ cab=horneaCabeza(false);hoc=horneaCabeza(true);orj=horneaOreja();version++}
 const NS=32,tx=new Float32Array(NS+1),ty=tx.slice(),nx=tx.slice(),ny=tx.slice(),tr=tx.slice();
 function curva(p,o,n){ // puntos de control x,y,r -> muestras
  for(let i=0;i<=NS;i++){const f=i/NS*(n-1),k=Math.min(n-2,f|0),t=f-k,g=(j,d)=>p[o+lim(j,0,n-1)*3+d];
   for(const d of[0,1,2]){const a=g(k-1,d),b=g(k,d),c=g(k+1,d),e=g(k+2,d);
    (d==0?tx:d==1?ty:tr)[i]=.5*(2*b+(c-a)*t+(2*a-5*b+4*c-e)*t*t+(3*b-a-3*c+e)*t*t*t)}}
  for(let i=0;i<=NS;i++){const a=Math.max(0,i-1),b=Math.min(NS,i+1),dx=tx[b]-tx[a],dy=ty[b]-ty[a],h=Math.hypot(dx,dy)||1;nx[i]=-dy/h;ny[i]=dx/h}}
-function pelo(c,tex,p,o,n,base,haciaFin){curva(p,o,n);
- c.fillStyle=base;c.beginPath();
- for(let i=0;i<=NS;i++)c.lineTo(tx[i]+nx[i]*tr[i],ty[i]+ny[i]*tr[i]);for(let i=NS;i>=0;i--)c.lineTo(tx[i]-nx[i]*tr[i],ty[i]-ny[i]*tr[i]);c.fill();
- for(const i of haciaFin&&base==P.a[0]&&tr[0]>10?[NS]:[0,NS]){c.beginPath();c.arc(tx[i],ty[i],tr[i]*.97,0,7);c.fill()}
+// Giro en 3D: gir = ángulo del cuerpo (0 de perfil, 90° de frente), dobla = cuánto se adelanta la cabeza al girar.
+let gir=0,dobla=0;
+const angulo=X=>gir+dobla*lim(X/50,-1.3,1.3);
+function punto(X,Y,Z){const a=angulo(X),D=X*Math.sin(a)+Z*Math.cos(a);return[X*Math.cos(a)-Z*Math.sin(a),Y+D*.07,D]}
+function pelo(c,tex,p,o,n,base,haciaFin,z0=0,z1=z0){curva(p,o,n);const lado=!gir&&!dobla;
+ c.fillStyle=base;c.beginPath();const suave=haciaFin&&base==P.a[0]&&tr[0]>10;
+ for(let i=suave?3:0;i<=NS;i+=2){const q=punto(tx[i],ty[i],mez(z0,z1,i/NS));c.moveTo(q[0]+tr[i]*.96,q[1]);c.arc(q[0],q[1],tr[i]*.96,0,7)}c.fill();
  const sg=haciaFin?1:-1;
  for(const [col,qs] of tex){c.fillStyle=col;c.beginPath();
-  for(const q of qs){const f=q.u*NS,i=Math.min(NS-1,f|0),t=f-i,N=nx[i]+(nx[i+1]-nx[i])*t,M=ny[i]+(ny[i+1]-ny[i])*t,r=tr[i]+(tr[i+1]-tr[i])*t;
-   let X=tx[i]+(tx[i+1]-tx[i])*t+N*r*q.v*.97,Y=ty[i]+(ty[i+1]-ty[i])*t+M*r*q.v*.97;
-   if(q.z){X+=M*r*q.z*.95;Y-=N*r*q.z*.95}let dx=M*sg+N*(q.v*q.av+q.j),dy=-N*sg+M*(q.v*q.av+q.j);const h=Math.hypot(dx,dy)||1;dx/=h;dy/=h;
-   X-=dx*q.l*.45;Y-=dy*q.l*.45;const wx=-dy*q.w*.5,wy=dx*q.w*.5;
-   c.moveTo(X+wx,Y+wy);c.lineTo(X-wx,Y-wy);c.lineTo(X+dx*q.l,Y+dy*q.l)}
+  for(const q of qs){if(lado&&q.s<-.15)continue;
+   const f=q.u*NS,i=Math.min(NS-1,f|0),t=f-i,N=nx[i]+(nx[i+1]-nx[i])*t,M=ny[i]+(ny[i+1]-ny[i])*t,r=(tr[i]+(tr[i+1]-tr[i])*t)*.97;
+   let X=tx[i]+(tx[i+1]-tx[i])*t+N*r*q.v,Y=ty[i]+(ty[i+1]-ty[i])*t+M*r*q.v;
+   if(q.z){X+=M*r*q.z;Y-=N*r*q.z}
+   const g=q.v*q.av+q.j;let dx=M*sg+N*g,dy=-N*sg+M*g;
+   if(!lado){const a=angulo(X),S=Math.sin(a),C=Math.cos(a),nX=N*q.v+M*q.z;if(nX*S+q.s*C<-.2)continue;
+    const Z=mez(z0,z1,q.u)+q.s*r,D=X*S+Z*C,dz=q.s*q.av;X=X*C-Z*S;Y+=D*.07;dx=dx*C-dz*S}
+   let h=Math.hypot(dx,dy)||1;dx/=h;dy/=h;const L=q.l*lim(h,.5,1);
+   X-=dx*L*.45;Y-=dy*L*.45;const wx=-dy*q.w*.5,wy=dx*q.w*.5;
+   c.moveTo(X+wx,Y+wy);c.lineTo(X-wx,Y-wy);c.lineTo(X+dx*L,Y+dy*L)}
   c.fill()}}
 function mechon(c,x,y,a,l,w,col){c.fillStyle=col;const dx=Math.cos(a),dy=Math.sin(a);c.beginPath();c.moveTo(x-dy*w/2,y+dx*w/2);c.lineTo(x+dy*w/2,y-dx*w/2);c.lineTo(x+dx*l,y+dy*l);c.fill()}
 function lienzo(w,h){const e=document.createElement('canvas');e.width=w*5;e.height=h*5;const c=e.getContext('2d');c.scale(5,5);c.translate(w/2,h/2);return[e,c]}
@@ -52,10 +63,11 @@ function horneaOreja(){const[e,c]=lienzo(30,40); // base en (0,12), punta arriba
  c.fillStyle=P.oreja;c.beginPath();c.moveTo(-4.5,13);c.quadraticCurveTo(-3,0,1,-8);c.quadraticCurveTo(5.2,1,6,13);c.fill();
  for(let i=0;i<26;i++)mechon(c,R(-6,4),R(8,14),-1.2+R(-.35,.35),R(7,13),1,de(P.p));
  return e}
-function horneaCabeza(){const[e,c]=lienzo(100,80);
+// hocico=false: cabeza sin cara; hocico=true: solo morro, nariz y bigotes, que se desplaza al mirar a un lado
+function horneaCabeza(hocico){const[e,c]=lienzo(100,80);
  const L=[];for(let i=0;i<3400;i++){const a=R(0,Math.PI*2),d=Math.sqrt(rnd());let x=Math.cos(a)*d*25,y=Math.sin(a)*d*21;
    if(y>0){x*=1+.17*Math.sin(Math.min(1,y/13)*Math.PI*.75)}L.push([x,y,d])}
- c.fillStyle=P.a[0];c.beginPath();c.ellipse(0,0,24,20,0,0,7);c.ellipse(0,6,27,13,0,0,7);c.fill();
+ if(!hocico){c.fillStyle=P.a[0];c.beginPath();c.ellipse(0,0,24,20,0,0,7);c.ellipse(0,6,27,13,0,0,7);c.fill()}
  L.sort((a,b)=>b[2]-a[2]);
  for(const[x,y,d]of L){let A=Math.atan2(y-5,x*.95);if(y<-2)A=mez(A,-Math.PI/2+x*.035,.55);
   if(Math.abs(x)>13&&y>0)A=Math.atan2(.45+y*.03,Math.sign(x));
@@ -64,8 +76,10 @@ function horneaCabeza(){const[e,c]=lienzo(100,80);
   if(ax>14&&(Math.abs(y-1.5-(ax-14)*.25+n)<1.2||Math.abs(y-8-(ax-14)*.35+n)<1.3))q=P.b;
   if(d>.9&&y<4)q=P.o;if(y>13)q=P.s;
   if(Math.hypot((ax-4.6)/7.2,(y-9.5)/5.6)+n*.08<1||Math.hypot(x/6,(y-15)/5)+n*.08<1||(ax+n*.5<2.1-(y<0?.8:0)&&y>-3&&y<8))q=P.p;
+  if(hocico?q!=P.p:q==P.p&&y<3)continue;
   if(ax>2.6&&Math.hypot((ax-9.5)/8,(y+1.2)/6)<1.12&&Math.hypot((ax-9.5)/8,(y+1.2)/6)>.75&&q!=P.p)q=[P.a[3],P.a[1]];
   mechon(c,x,y,A+R(-.28,.28),(d>.85?R(5,9):R(3.5,6))*(ax>15&&y>0&&d>.8?1.25:1),R(1,1.7),de(q))}
+ if(!hocico)return e;
  // hocico
  c.fillStyle=P.nariz;c.beginPath();c.moveTo(-2.7,5);c.quadraticCurveTo(0,4.2,2.7,5);c.quadraticCurveTo(1.6,7.6,0,7.9);c.quadraticCurveTo(-1.6,7.6,-2.7,5);c.fill();
  c.fillStyle='#ffffff66';c.beginPath();c.ellipse(-.7,5.4,.9,.4,0,0,7);c.fill();

@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert'),fs=require('fs'),vm=require('vm'),path=require('path');
 function gato(){
  const ctx=new Proxy({},{get:(o,k)=>k in o?o[k]:k=='createImageData'||k=='getImageData'?()=>({data:[0,0,0,255]}):()=>({addColorStop(){}}),set:(o,k,v)=>(o[k]=v,true)});
- const el=()=>({style:{},offsetWidth:80,width:0,height:0,getContext:()=>ctx});
+ const el=()=>({style:{},offsetWidth:80,remove(){},appendChild(){},width:0,height:0,getContext:()=>ctx});
  const g={document:{getElementById:el,createElement:el},innerWidth:1200,innerHeight:800,location:{hash:'#manual'},performance:{now:()=>0},requestAnimationFrame(){},setTimeout(){},console,Math,isFinite};
  g.window=g;vm.createContext(g);
  for(const f of['pelaje','posturas','cerebro','dibujo','principal'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../web',f+'.js'),'utf8'),g);
@@ -21,10 +21,12 @@ test('se deja coger y cae sobre una ventana',()=>{const r=gato();
  r('ventanas([]);corre_(2)');assert.equal(r('y'),0,'cae si la ventana se cierra')});
 test('no roba clics lejos del gato',()=>{const r=gato();r('pon("sentado",99)');assert.ok(r('raton(x+400,300,false)<10000'));r('raton(x+400,300,true);avanza(1/60)');assert.ok(r('raton(x,40,true)<10000'))});
 test('gasta menos al descansar',()=>{const r=gato();r('resto=null;est="duerme"');assert.equal(r('ritmo()'),10);r('est="corre"');assert.equal(r('ritmo()'),60);r('ahorro(true)');assert.equal(r('ritmo()'),30)});
-test('araña el lateral de una ventana y para si la ventana se mueve',()=>{const r=gato();
- r('ventanas([[7,500,400,500,380]]);rascar();var v=0;corre_(12,()=>{if(est=="rasca")v=ras.id})');assert.equal(r('v'),7);
- r('pon("sentado",9);rascar();for(let i=0;i<900&&est!="rasca";i++)avanza(1/60)');assert.equal(r('est'),'rasca');
- r('ventanas([[7,560,400,500,380]])');assert.equal(r('est'),'sentado')});
+test('araña una ventana, para si se mueve y los arañazos se acumulan',()=>{const r=gato();
+ r('var hasta=()=>{for(let i=0;i<1500&&est!="rasca";i++)avanza(1/60)};ventanas([[7,500,400,500,380]]);rascar();hasta()');assert.equal(r('est'),'rasca');assert.equal(r('ras.id'),7);
+ r('for(let i=0;i<120;i++)cuadro(1/60)');const n=r('paredesM[0].n');assert.ok(n>=8,'surcos '+n);
+ r('ventanas([[7,560,400,500,380]])');assert.equal(r('est'),'sentado');assert.equal(r('paredesM.length'),1,'siguen ahí');
+ r('limpiar()');assert.equal(r('paredesM.length'),0)});
+test('gira con el cuerpo y acaba mirando al otro lado',()=>{const r=gato();r('x=600;ir("anda",200);var medio=false;for(let i=0;i<120;i++){cuadro(1/60);if(ang>1.2&&ang<1.9)medio=true}');assert.ok(r('medio'));assert.equal(r('ang'),Math.PI);assert.ok(r('x<600'))});
 test('sin ventanas araña el borde de la pantalla',()=>{const r=gato();r('rascar();var v=false;corre_(30,()=>{v=v||est=="rasca"})');assert.ok(r('v'))});
 test('tira la planta y vuelve a su sitio',()=>{const r=gato();
  r('ventanas([[7,300,300,600,280]]);enc=plats[0];x=600;y=300;irAPlanta();var c=false;corre_(14,()=>{c=c||!pla.q})');assert.ok(r('c'));

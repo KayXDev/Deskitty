@@ -20,6 +20,7 @@ extension Delegado {
         opcion(menu, T("Lanzar pelota", "Throw ball"), #selector(pelota))
         opcion(menu, T("Puntero láser", "Laser pointer"), #selector(laser))
         opcion(menu, T("Arañar", "Scratch"), #selector(rascar))
+        opcion(menu, T("Borrar arañazos", "Clear scratches"), #selector(limpiar))
         opcion(menu, T("A dormir", "Go to sleep"), #selector(dormir))
         menu.addItem(.separator())
 
@@ -73,6 +74,7 @@ extension Delegado {
     @objc func pelota() { js("pelota()") }
     @objc func laser() { js("punteroLaser()") }
     @objc func rascar() { js("rascar()") }
+    @objc func limpiar() { js("limpiar()") }
     @objc func dormir() { js("duerme()") }
     @objc func cerrar() { NSApp.terminate(nil) }
 

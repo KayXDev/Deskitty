@@ -7,7 +7,7 @@ function pataM(hx,hy,fx,q,atras,r){const X=fx+q[0],Y=q[1]-5,b=atras?-5+q[1]*.35:
 const fija=(hx,hy,fx,at,r)=>pataM(hx,hy,fx,[0,0],at,r);
 // sinResp: postura sin respiración, para guardar el cuerpo quieto en una imagen
 // Zarpazo contra la pared: altura de la pata y si está apretando (baja despacio, sube rápido)
-function trazo(t,d){const u=(t*1.9+d)%1;return u<.62?{h:mez(13,-17,sua(u/.62)),ap:true}:{h:mez(-17,13,sua((u-.62)/.38)),ap:false}}
+function trazo(t,d){const u=(t*1.55+d)%1;return u<.6?{h:mez(17,-25,sua(u/.6)),ap:true}:{h:mez(-25,17,sua((u-.6)/.4)),ap:false}}
 function postura(e,t,f,v,sinResp){const S=Math.sin,br=sinResp?0:S(t*2.1);
  const col=(b,w)=>b.map((p,i)=>[p[0]+S(t*w-i*.8)*i*1.6,p[1]+S(t*w*.8-i*.7+1)*i*1,p[2]]);
  if(e=='anda'){const bo=S(f*4*Math.PI)*.9,g=d=>paso(f+d,13,.62,7);
@@ -24,7 +24,7 @@ function postura(e,t,f,v,sinResp){const S=Math.sin,br=sinResp?0:S(t*2.1);
    [[[8-u,-30,13],[14-u+w*.2,-12,9],[12-u*1.3+w*.5,2,5.6]],[[11,-72,10],[20,-62,7.5],[27+w*.4,-52-w*.4,5.6]],[[-8-u,-30,13],[-14-u-w*.2,-12,9],[-11-u*1.3-w*.4,5,5.6]],[[-11,-72,10],[-20,-62,7.5],[-27+w*.3,-53+w*.4,5.6]]],[0,-105,S(t*3)*.03],-.35)}
  if(e=='rasca'){const a=trazo(t,0),b=trazo(t,.5),ax=a.ap?0:-7,bx=b.ap?0:-7,w=S(t*12)*.8;
   return plano([[-16,-24,21],[-12,-44+w,20.5],[-2,-64+w,18.5],[7,-78+w,16.5]],col([[-30,-12,7.5],[-50,-8,9.5],[-68,-13,9.5],[-80,-28,5]],3),
-   [[[-12,-22,17],[-2,-10,10],[10,-5,5.8]],[[12,-70,11],[27+ax*.5,-70-a.h*.4,7.5],[43+ax,-82-a.h,5.6]],[[-6,-20,13],[6,-10,9],[19,-5,5.6]],[[14,-72,10],[28+bx*.5,-73-b.h*.4,7.5],[43+bx,-84-b.h,5.6]]],[15,-103+w,-.1+S(t*12)*.02],.3)}
+   [[[-12,-22,17],[-2,-10,10],[10,-5,5.8]],[[12,-70,11],[27+ax*.5,-70-a.h*.4,7.5],[43+ax+zar[0].x,-82-a.h+zar[0].y,5.6]],[[-6,-20,13],[6,-10,9],[19,-5,5.6]],[[14,-72,10],[28+bx*.5,-73-b.h*.4,7.5],[43+bx+zar[1].x,-82-b.h+zar[1].y,5.6]]],[15,-103+w,-.1+S(t*12)*.02],.3)}
  if(e=='acecha'){const w=S(t*15)*1.8;
   return plano([[-36+w*.4,-32-Math.abs(w)*.4,19],[-14,-27,19],[10,-22,18.5],[30,-22,17]],col([[-50,-34,7.5],[-70,-24,9],[-88,-16,9],[-104,-20+S(t*6)*4,4.5]],3),
    [[[-34+w*.4,-25,14],[-33,-13,9],[-22,-5,5.6]],[[26,-18,12],[32,-9,8],[44,-5,5.6]],[[-28,-24,13],[-24,-12,9],[-12,-5,5.6]],[[32,-18,11],[40,-9,8],[54,-5,5.6]]],[47,-37,S(t*3)*.03],-.5)}

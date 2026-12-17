@@ -7,7 +7,7 @@
 
 - Pasea por encima del Dock, se sienta, se lava, bosteza, se estira y duerme.
 - Salta a tus ventanas y camina por el borde. Si mueves la ventana, va con ella; si la cierras, se cae.
-- Araña los laterales de las ventanas: saca las uñas, deja marcas y saltan virutas. Las marcas se borran solas.
+- Araña los laterales de las ventanas: saca las uñas, deja surcos y saltan virutas. Los arañazos se acumulan y siguen a la ventana; se quitan desde el menú.
 - Tiene un cactus en lo alto de una ventana y a veces lo tira.
 - Persigue el ratón, la pelota y el puntero láser.
 - Come cuando le pones el cuenco.
