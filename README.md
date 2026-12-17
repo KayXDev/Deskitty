@@ -16,7 +16,7 @@
 - **Purrs and meows.** Softly, and you can turn it off.
 - **Reminds you to take breaks**, if you want it to.
 
-<p align="center"><img src="recursos/ventana.png" width="640" alt="The Deskitty window, with the cat sitting on its edge in a Christmas hat: affection level, play buttons, coats, accessories, size and settings"></p>
+<p align="center"><img src="recursos/ventana.png" width="640" alt="The Deskitty settings window, dark, with a sidebar. My cats shows a portrait, name, affection, coats, accessories and size"></p>
 
 Choose from seven coats (orange, grey, black, white, Siamese, calico and tabby) and three sizes. Add a collar, a bow tie, a scarf or a Christmas hat, and give each cat a name. The app is in English or Spanish, depending on your system's language.
 

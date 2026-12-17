@@ -14,10 +14,6 @@ import (
 
 const estiloPanel = 0x00CA0000 // título, menú del sistema y minimizar
 
-// color de la barra de título, igual que la pared de panel.css (azul, verde, rojo)
-var paredes = map[string]uint32{"naranja": 0xb8b36f, "gris": 0x8fa7e7, "negro": 0x57bfe8, "blanco": 0xdfa28e,
-	"siames": 0xe0b786, "tricolor": 0x8ac9a9, "atigrado": 0xb4a3d5}
-
 func (g *gatito) abreVentana() {
 	if g.panel != 0 {
 		llama(user32, "ShowWindow", g.panel, 9) // por si está minimizada
@@ -31,7 +27,7 @@ func (g *gatito) abreVentana() {
 	if d == 0 {
 		d = 96
 	}
-	r := rect{Der: int32(700 * d / 96), Aba: int32(598 * d / 96)}
+	r := rect{Der: int32(680 * d / 96), Aba: int32(480 * d / 96)}
 	if llama(user32, "AdjustWindowRectExForDpi", uintptr(unsafe.Pointer(&r)), estiloPanel, 0, 0, d) == 0 {
 		llama(user32, "AdjustWindowRectEx", uintptr(unsafe.Pointer(&r)), estiloPanel, 0, 0)
 	}
@@ -49,11 +45,10 @@ func (g *gatito) abreVentana() {
 	g.alFrente(g.panel)
 }
 
+// pintaTitulo pone la barra de título del color de la ventana. El color solo se aplica en Windows 11.
 func (g *gatito) pintaTitulo() {
-	if c, ok := paredes[g.Color]; ok && g.panel != 0 {
-		tinta := uint32(0x2b2314)
-		llama(dwmapi, "DwmSetWindowAttribute", g.panel, 35, uintptr(unsafe.Pointer(&c)), 4) // solo en Windows 11
-		llama(dwmapi, "DwmSetWindowAttribute", g.panel, 36, uintptr(unsafe.Pointer(&tinta)), 4)
+	for _, v := range [][2]uint32{{20, 1}, {35, 0x2b171d}, {36, 0xfbf1f6}} { // modo oscuro, fondo y letra (azul, verde, rojo)
+		llama(dwmapi, "DwmSetWindowAttribute", g.panel, uintptr(v[0]), uintptr(unsafe.Pointer(&v[1])), 4)
 	}
 }
 
@@ -134,8 +129,6 @@ func (g *gatito) delPanel(texto string) {
 	case "carino":
 		g.enviaEstado()
 		return
-	case "color":
-		g.pintaTitulo()
 	case "nombre":
 		saluda = 1
 	case "nombre2":

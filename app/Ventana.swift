@@ -12,7 +12,7 @@ extension Delegado {
 
     private func crearVentana() {
         guard let carpeta = Bundle.main.resourceURL?.appendingPathComponent("web") else { return }
-        let tamano = NSRect(x: 0, y: 0, width: 700, height: 612)
+        let tamano = NSRect(x: 0, y: 0, width: 680, height: 500)
         let v = NSWindow(contentRect: tamano, styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
                          backing: .buffered, defer: false)
         v.title = "Deskitty"
@@ -20,6 +20,8 @@ extension Delegado {
         v.titlebarAppearsTransparent = true
         v.isReleasedWhenClosed = false
         v.delegate = self
+        v.appearance = NSAppearance(named: .darkAqua)
+        v.backgroundColor = NSColor(red: 0.157, green: 0.125, blue: 0.224, alpha: 1)
         let configuracion = WKWebViewConfiguration()
         configuracion.userContentController.add(self, name: "deskitty")
         let w = WKWebView(frame: tamano, configuration: configuracion)
