@@ -50,7 +50,7 @@ def grafico(datos, oscuro):
               f'<text x="{x0 + w + 8:.1f}" y="{y + 15}" font-size="14" font-weight="600" fill="{tinta}">{v:.0f}%</text>']
     s += [f'<path d="M{x0} 74v226" stroke="{linea}"/>',
           f'<text x="24" y="330" font-size="12" fill="{gris}">Whole browser process, median of 3 runs. Headless Chromium on a 2-core Linux server</text>',
-          f'<text x="24" y="348" font-size="12" fill="{gris}">without a GPU. Not measured on a Mac.</text>', "</svg>"]
+          f'<text x="24" y="348" font-size="12" fill="{gris}">without a GPU, mouse still, one cat. Not measured on a Mac.</text>', "</svg>"]
     (RAIZ / f"recursos/consumo-{'oscuro' if oscuro else 'claro'}.svg").write_text("\n".join(s) + "\n")
 
 

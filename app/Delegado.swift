@@ -30,8 +30,10 @@ final class Delegado: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSM
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        ajustes.register(defaults: ["color": "naranja", "talla": 0.85, "nombre": "Gatito",
-                                    "ventanas": true, "planta": true, "ahorro": false, "descanso": 0])
+        ajustes.register(defaults: ["color": "naranja", "nombre": "Gatito", "cuello": "nada", "gorro": false,
+                                    "dos": false, "color2": "siames", "nombre2": "Luna", "cuello2": "nada", "gorro2": false,
+                                    "talla": 0.85, "ventanas": true, "planta": true, "sonido": true, "ahorro": false,
+                                    "descanso": 0, "carino": 0])
         crearPanel()
         crearIcono()
 
@@ -63,7 +65,10 @@ final class Delegado: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSM
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
 
         let base = NSView(frame: NSRect(origin: .zero, size: marco.size))
-        web = WKWebView(frame: base.bounds, configuration: WKWebViewConfiguration())
+        let configuracion = WKWebViewConfiguration()
+        configuracion.mediaTypesRequiringUserActionForPlayback = []   // para que pueda maullar sin tocar la página
+        configuracion.userContentController.add(self, name: "deskitty")
+        web = WKWebView(frame: base.bounds, configuration: configuracion)
         web.autoresizingMask = [.width, .height]
         web.setValue(false, forKey: "drawsBackground")
         web.navigationDelegate = self
@@ -87,21 +92,23 @@ final class Delegado: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSM
         web.evaluateJavaScript(codigo + ";0", completionHandler: nil)
     }
 
-    /// Convierte un texto en un literal seguro de JavaScript.
-    func literal(_ texto: String) -> String {
-        guard let d = try? JSONSerialization.data(withJSONObject: [texto]),
-              let s = String(data: d, encoding: .utf8) else { return "''" }
-        return s + "[0]"
+    /// Todos los ajustes en un objeto, para el gato (configura) y para la ventana (estado).
+    func estado(_ extra: [String: Any] = [:]) -> String {
+        var e: [String: Any] = ["idioma": espanol ? "es" : "en"]
+        for clave in ["color", "nombre", "cuello", "color2", "nombre2", "cuello2"] { e[clave] = ajustes.string(forKey: clave) ?? "" }
+        for clave in ["gorro", "gorro2", "dos", "ventanas", "planta", "sonido", "ahorro"] { e[clave] = ajustes.bool(forKey: clave) }
+        for clave in ["talla", "carino"] { e[clave] = ajustes.double(forKey: clave) }
+        e["descanso"] = ajustes.integer(forKey: "descanso")
+        for (clave, valor) in extra { e[clave] = valor }
+        guard let d = try? JSONSerialization.data(withJSONObject: e),
+              let s = String(data: d, encoding: .utf8) else { return "{}" }
+        return s
     }
 
-    func aplicarAjustes(saludar: Bool = false) {
-        js("color(\(literal(ajustes.string(forKey: "color") ?? "naranja")))")
-        js("tamano(\(ajustes.double(forKey: "talla")))")
-        js("subirVentanas(\(ajustes.bool(forKey: "ventanas")))")
-        js("planta(\(ajustes.bool(forKey: "planta")))")
-        js("descanso(\(ajustes.integer(forKey: "descanso")))")
-        js("llamar(\(literal(ajustes.string(forKey: "nombre") ?? "Gatito")),'\(espanol ? "es" : "en")',\(saludar))")
-        cambiaEnergia()
+    /// saluda: 0 nadie, 1 el primer gato, 2 el segundo.
+    func aplicarAjustes(saluda: Int = 0) {
+        let ahorro = ajustes.bool(forKey: "ahorro") || ProcessInfo.processInfo.isLowPowerModeEnabled
+        js("configura(\(estado(["saluda": saluda, "ahorro": ahorro])))")
         ventanasAntes = ""
         proximoRepaso = .distantPast
         enviarEstado()
@@ -110,7 +117,7 @@ final class Delegado: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSM
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         guard webView === web else { return }
         cargado = true
-        aplicarAjustes(saludar: true)
+        aplicarAjustes(saluda: 1)
         programar(0.1)
         if prueba {
             perform(#selector(hacerPrueba), with: nil, afterDelay: 4)
@@ -185,10 +192,7 @@ final class Delegado: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSM
     @objc func encendida() { pantallaApagada = false; programar(0.1) }
 
     @objc func cambiaEnergia() {
-        DispatchQueue.main.async {
-            let ahorro = self.ajustes.bool(forKey: "ahorro") || ProcessInfo.processInfo.isLowPowerModeEnabled
-            self.js("ahorro(\(ahorro))")
-        }
+        DispatchQueue.main.async { if self.cargado { self.aplicarAjustes() } }
     }
 
     // MARK: - Autoprueba (la usa GitHub Actions): Deskitty --autoprueba

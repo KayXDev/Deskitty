@@ -5,7 +5,6 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"strings"
 	"unsafe"
 
 	"github.com/KayXDev/deskitty/web"
@@ -16,7 +15,8 @@ import (
 const estiloPanel = 0x00CA0000 // título, menú del sistema y minimizar
 
 // color de la barra de título, igual que la pared de panel.css (azul, verde, rojo)
-var paredes = map[string]uint32{"naranja": 0xb8b36f, "gris": 0x8fa7e7, "negro": 0x57bfe8, "blanco": 0xdfa28e}
+var paredes = map[string]uint32{"naranja": 0xb8b36f, "gris": 0x8fa7e7, "negro": 0x57bfe8, "blanco": 0xdfa28e,
+	"siames": 0xe0b786, "tricolor": 0x8ac9a9, "atigrado": 0xb4a3d5}
 
 func (g *gatito) abreVentana() {
 	if g.panel != 0 {
@@ -31,7 +31,7 @@ func (g *gatito) abreVentana() {
 	if d == 0 {
 		d = 96
 	}
-	r := rect{Der: int32(700 * d / 96), Aba: int32(552 * d / 96)}
+	r := rect{Der: int32(700 * d / 96), Aba: int32(598 * d / 96)}
 	if llama(user32, "AdjustWindowRectExForDpi", uintptr(unsafe.Pointer(&r)), estiloPanel, 0, 0, d) == 0 {
 		llama(user32, "AdjustWindowRectEx", uintptr(unsafe.Pointer(&r)), estiloPanel, 0, 0)
 	}
@@ -86,7 +86,7 @@ func (g *gatito) accion(a string) {
 	case "ven":
 		x, _ := g.ratonEnGato()
 		g.nav.js(fmt.Sprintf("ven(%.1f)", x))
-	case "comer", "pelota", "rascar", "limpiar":
+	case "comer", "pelota", "caja", "rascar", "esconder", "limpiar":
 		g.nav.js(a + "()")
 	case "laser":
 		g.nav.js("punteroLaser()")
@@ -97,10 +97,16 @@ func (g *gatito) accion(a string) {
 	}
 }
 
+// propios son los ajustes que la página puede cambiar.
+var propios = map[string]bool{"color": true, "color2": true, "nombre": true, "nombre2": true, "cuello": true, "cuello2": true,
+	"gorro": true, "gorro2": true, "dos": true, "talla": true, "ventanas": true, "planta": true, "sonido": true,
+	"ahorro": true, "descanso": true, "carino": true}
+
+// delPanel atiende los mensajes de la ventana y también los del gato, que avisa de cuánto cariño te tiene.
 func (g *gatito) delPanel(texto string) {
 	var m struct {
 		Accion, Ajuste string
-		Valor          any
+		Valor          json.RawMessage
 	}
 	if json.Unmarshal([]byte(texto), &m) != nil {
 		return
@@ -109,43 +115,42 @@ func (g *gatito) delPanel(texto string) {
 		g.accion(m.Accion)
 		return
 	}
-	s, _ := m.Valor.(string)
-	n, _ := m.Valor.(float64)
-	b, _ := m.Valor.(bool)
-	a := &g.ajustes
-	switch m.Ajuste {
-	case "color":
-		a.Color = s
-		g.pintaTitulo()
-	case "talla":
-		a.Talla = n
-	case "descanso":
-		a.Descanso = int(n)
-	case "ventanas":
-		a.Ventanas = b
-	case "planta":
-		a.Planta = b
-	case "ahorro":
-		a.Ahorro = b
-	case "nombre":
-		if s = strings.TrimSpace(s); s != "" {
-			a.Nombre = s
-		}
-	case "inicio":
-		ponAlIniciar(b)
+	if m.Ajuste == "inicio" {
+		ponAlIniciar(string(m.Valor) == "true")
+		g.enviaEstado()
+		return
 	}
-	a.guarda(g.carpeta)
-	g.aplica(m.Ajuste == "nombre")
+	if !propios[m.Ajuste] {
+		return
+	}
+	antes := g.ajustes
+	if json.Unmarshal([]byte(fmt.Sprintf("{%q:%s}", m.Ajuste, m.Valor)), &g.ajustes) != nil {
+		g.ajustes = antes
+		return
+	}
+	g.ajustes.guarda(g.carpeta)
+	saluda := 0
+	switch m.Ajuste {
+	case "carino":
+		g.enviaEstado()
+		return
+	case "color":
+		g.pintaTitulo()
+	case "nombre":
+		saluda = 1
+	case "nombre2":
+		saluda = 2
+	case "dos":
+		if g.Dos {
+			saluda = 2
+		}
+	}
+	g.aplica(saluda)
 }
 
 func (g *gatito) enviaEstado() {
 	if g.panelNav == nil {
 		return
 	}
-	b, _ := json.Marshal(g.ajustes)
-	idioma := "en"
-	if espanol {
-		idioma = "es"
-	}
-	g.panelNav.js(fmt.Sprintf("estado(Object.assign(%s,{idioma:'%s',inicio:%t}))", b, idioma, alIniciar()))
+	g.panelNav.js(fmt.Sprintf("estado(Object.assign(%s,{idioma:'%s',inicio:%t}))", g.json(), idioma(), alIniciar()))
 }

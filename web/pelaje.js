@@ -1,15 +1,18 @@
 // Dibujo del pelo: miles de mechones sobre tubos flexibles, más la cabeza pregenerada.
 "use strict";
 const UW=250,UH=200,PIE=34; // lienzo en unidades del gato; PIE = hueco bajo el suelo
-const cv=document.getElementById('c'),cx=cv.getContext('2d');
+let cv=document.getElementById('c'),cx=cv.getContext('2d');
 let sem=7;const rnd=()=>{sem=(sem*16807)%2147483647;return sem/2147483647},R=(a,b)=>a+(b-a)*rnd();
 const az=(a,b)=>a+Math.random()*(b-a),lim=(v,a,b)=>v<a?a:v>b?b:v,mez=(a,b,t)=>a+(b-a)*t,sua=t=>{t=lim(t,0,1);return t*t*(3-2*t)};
 const PIEL={
  naranja:{sm:'#5a1e10',a:['#f09a3a','#f7ac50','#e78a2c','#fbbd68'],b:['#cf6a1c','#bf5b15','#dc7a28'],p:['#fffaf2','#f6ead9','#ffffff'],o:['#d17d2a','#c06c20','#dc8a36'],s:['#d8832e','#cc7526'],oreja:'#f3b9a6',nariz:'#e58a86',ojo:['#d5e06a','#7fa63c'],l:'#4b2a17'},
  gris:{sm:'#20283a',a:['#97a1ae','#a8b2be','#8791a0','#b7c0ca'],b:['#5f6978','#556070','#6d7787'],p:['#fbfcfe','#e9edf2','#ffffff'],o:['#76808f','#6b7584','#828c9a'],s:['#7d8796','#727c8b'],oreja:'#e3b4b2',nariz:'#d78b8f',ojo:['#f3d766','#c08a26'],l:'#2a303a'},
  negro:{sm:'#08070c',a:['#3a3741','#47434f','#312e38','#544f5d'],b:['#262430','#201e28','#2d2a36'],p:['#faf7f4','#e8e3df','#ffffff'],o:['#2b2832','#25222c','#33303a'],s:['#2c2933','#27242e'],oreja:'#8a6a72',nariz:'#b9787e',ojo:['#f6df62','#b99a22'],l:'#121016'},
- blanco:{sm:'#6a5546',a:['#f7f2ea','#fffdf9','#ebe3d7','#ffffff'],b:['#e2d3be','#d9c8b0','#eadfce'],p:['#ffffff','#faf6f0','#ffffff'],o:['#d9cfc1','#cfc4b4','#e2d9cc'],s:['#ddd3c5','#d3c8b8'],oreja:'#f3bdbb',nariz:'#e8959b',ojo:['#a9dcf5','#3f86c0'],l:'#5b4a42'}};
-let P,K=.85,cab,hoc,orj,TX={},version=0;
+ blanco:{sm:'#6a5546',a:['#f7f2ea','#fffdf9','#ebe3d7','#ffffff'],b:['#e2d3be','#d9c8b0','#eadfce'],p:['#ffffff','#faf6f0','#ffffff'],o:['#d9cfc1','#cfc4b4','#e2d9cc'],s:['#ddd3c5','#d3c8b8'],oreja:'#f3bdbb',nariz:'#e8959b',ojo:['#a9dcf5','#3f86c0'],l:'#5b4a42'},
+ siames:{tipo:'siames',sm:'#3a2418',a:['#efe2cf','#f7eddd','#e4d3bc','#faf3e7'],b:['#e0cdb4','#d8c3a8','#e8d8c2'],p:['#f9f1e4','#f1e5d3','#fdf8ef'],o:['#d3bfa5','#c8b298','#dccab2'],s:['#dcc9b0','#d2bda2'],m:['#4b3427','#5a4032','#3e2a1f','#664a3a'],oreja:'#a9807a',nariz:'#8a5a58',ojo:['#8fd0ff','#2f74c9'],l:'#241711'},
+ tricolor:{tipo:'tricolor',sm:'#4a2a1a',a:['#fffaf3','#f7efe4','#ffffff','#f1e7d9'],b:['#3a3136','#2c252a','#463c42'],p:['#fffdf9','#f5eee4','#ffffff'],o:['#e6dccd','#dccfbe','#efe6d9'],s:['#ece2d4','#e2d6c6'],m:['#e8913a','#f2a24b','#d97f2c','#f6b05c'],oreja:'#f0b7ad',nariz:'#e58f90',ojo:['#c9dc72','#7a9a3a'],l:'#3a2a22'},
+ atigrado:{tipo:'atigrado',sm:'#2a1c12',a:['#a78e6f','#b59c7c','#988062','#c2aa8a'],b:['#43352a','#362a21','#524135'],p:['#f3e9da','#e9dcc8','#fbf4e9'],o:['#836d53','#776249','#8f785c'],s:['#927a5d','#877053'],oreja:'#d9a596',nariz:'#c47a6c',ojo:['#cfe07a','#6f9440'],l:'#241a13'}};
+let P,K=.85,cab,hoc,orj,TX={},version=0,versiones=0;
 
 // ---- pelo sobre tubos flexibles (cuerpo, cola, patas) ----
 // Cada mechón vive en la superficie 3D del tubo: u a lo largo, v de lomo a tripa, s lado cercano o lejano.
@@ -19,16 +22,20 @@ function tubo(n,largo,ancho,color,av,tramos){const s=[];for(let i=0;i<n*1.6;i++)
   s.push({u,v,z:z*m,s:lado*Math.sqrt(Math.max(0,m*m-z*z*m*m)),l:R(.65,1.25)*largo,w:R(.7,1.25)*ancho,j:R(-.35,.35),c:color(u,v),k:(tramos>0?k:T-1-k)*2+i%2,av})}
  const G={};for(const q of s)(G[String(q.k).padStart(2,'0')+q.c]??=[]).push(q);return Object.keys(G).sort((a,b)=>a.slice(0,2)-b.slice(0,2)).map(k=>[k.slice(2),G[k]])}
 const de=a=>a[rnd()*a.length|0];
-function texturas(){sem=7;
- const banda=(u,f,g)=>Math.sin(u*f+Math.sin(u*9)*.5)>g;
+// manchas del tricolor: un mapa suave que decide si cada mechón es blanco, naranja o negro
+const mancha=(u,v)=>{const n=Math.sin(u*9+v*1.7+1)+Math.sin(u*15-v*2.6+4)*.7+R(-.12,.12);return n>.75?P.m:n<-.8?P.b:null};
+function texturas(){sem=7;TX={};const T=P.tipo,atig=T=='atigrado'?.25:0;
+ const banda=(u,f,g)=>T!='siames'&&T!='tricolor'&&Math.sin(u*f+Math.sin(u*9)*.5)>g-atig;
  TX.cuerpo=tubo(1200,10,2.45,(u,v)=>{const b=v+R(-.16,.16); // v<0 lomo, v>0 tripa
+  if(T=='tricolor'&&b<.45){const q=mancha(u,v);if(q)return de(q)}
+  if(T=='siames'&&u<.12+R(-.05,.05)&&b<.5)return de(P.b);
   if(u>.8&&b>.15+(1-u)*1.2)return de(P.p);if(b>.8)return de(P.p);
   if(banda(u+Math.abs(v)*.05+R(-.012,.012),33,.35)&&b<.5&&u<.88)return de(P.b);
   if(b>.45)return de(P.s);if(b<-.82)return de(P.o);return de(P.a)},.55,5);
- TX.cola=tubo(500,11,2.2,(u,v)=>u>.9?de(P.p):banda(u+R(-.02,.02),30,.2)?de(P.b):v>.5?de(P.s):de(P.a),.8,-4);
- const pa=(A,B)=>tubo(210,7.5,2.1,(u,v)=>u>.8+R(-.05,.05)?de(P.p):banda(u+R(-.02,.02),24,.45)&&u>.25?de(B):de(A),.45,-2);
- TX.cerca=pa(P.a,P.b);TX.lejos=pa(P.o,P.b);
- cab=horneaCabeza(false);hoc=horneaCabeza(true);orj=horneaOreja();version++}
+ TX.cola=tubo(500,11,2.2,(u,v)=>T=='siames'?de(u<.12+R(-.06,.06)?P.b:P.m):T=='tricolor'?de(u<.35+R(-.04,.04)?P.m:u<.75+R(-.04,.04)?P.b:P.p):T=='atigrado'&&u>.88?de(P.b):u>.9?de(P.p):banda(u+R(-.02,.02),30,.2)?de(P.b):v>.5?de(P.s):de(P.a),.8,-4);
+ const pa=(A,B,w)=>tubo(210,7.5,2.1,(u,v)=>T=='siames'&&u>.42+R(-.1,.1)?de(P.m):T=='tricolor'&&u<.6?de(mancha(u*.5+w,v)||A):u>.8+R(-.05,.05)?de(P.p):banda(u+R(-.02,.02),24,.45)&&u>.25?de(B):de(A),.45,-2);
+ TX.cerca=pa(P.a,P.b,.2);TX.lejos=pa(P.o,P.b,.75);
+ cab=horneaCabeza(false);hoc=horneaCabeza(true);orj=horneaOreja();version=++versiones}
 const NS=32,tx=new Float32Array(NS+1),ty=tx.slice(),nx=tx.slice(),ny=tx.slice(),tr=tx.slice();
 function curva(p,o,n){ // puntos de control x,y,r -> muestras
  for(let i=0;i<=NS;i++){const f=i/NS*(n-1),k=Math.min(n-2,f|0),t=f-k,g=(j,d)=>p[o+lim(j,0,n-1)*3+d];
@@ -59,7 +66,7 @@ function mechon(c,x,y,a,l,w,col){c.fillStyle=col;const dx=Math.cos(a),dy=Math.si
 function lienzo(w,h){const e=document.createElement('canvas');e.width=w*5;e.height=h*5;const c=e.getContext('2d');c.scale(5,5);c.translate(w/2,h/2);return[e,c]}
 function horneaOreja(){const[e,c]=lienzo(30,40); // base en (0,12), punta arriba
  c.fillStyle=P.a[0];c.beginPath();c.moveTo(-9,13);c.quadraticCurveTo(-7,-4,1,-15);c.quadraticCurveTo(8,-3,9.5,13);c.fill();
- for(let i=0;i<260;i++){const t=rnd(),y=mez(13,-13,t),w=mez(9,.6,Math.pow(t,.85));mechon(c,R(-w,w)+t,y,-Math.PI/2+R(-.35,.35),R(4,7)*(1-t*.5),1.3,de(t>.7?P.b:P.a))}
+ for(let i=0;i<260;i++){const t=rnd(),y=mez(13,-13,t),w=mez(9,.6,Math.pow(t,.85));mechon(c,R(-w,w)+t,y,-Math.PI/2+R(-.35,.35),R(4,7)*(1-t*.5),1.3,de(P.tipo=='siames'?P.m:P.tipo=='tricolor'?P.b:t>.7?P.b:P.a))}
  c.fillStyle=P.oreja;c.beginPath();c.moveTo(-4.5,13);c.quadraticCurveTo(-3,0,1,-8);c.quadraticCurveTo(5.2,1,6,13);c.fill();
  for(let i=0;i<26;i++)mechon(c,R(-6,4),R(8,14),-1.2+R(-.35,.35),R(7,13),1,de(P.p));
  return e}
@@ -78,6 +85,8 @@ function horneaCabeza(hocico){const[e,c]=lienzo(100,80);
   if(Math.hypot((ax-4.6)/7.2,(y-9.5)/5.6)+n*.08<1||Math.hypot(x/6,(y-15)/5)+n*.08<1||(ax+n*.5<2.1-(y<0?.8:0)&&y>-3&&y<8))q=P.p;
   if(hocico?q!=P.p:q==P.p&&y<3)continue;
   if(ax>2.6&&Math.hypot((ax-9.5)/8,(y+1.2)/6)<1.12&&Math.hypot((ax-9.5)/8,(y+1.2)/6)>.75&&q!=P.p)q=[P.a[3],P.a[1]];
+  if(P.tipo=='siames'&&Math.hypot((x)/15.5,(y-5.5)/13.5)+n*.06<1)q=P.m;
+  if(P.tipo=='tricolor'&&q!=P.p&&y<7+n)q=x<-1.5+n?P.m:x>2.5+n?P.b:P.p;
   mechon(c,x,y,A+R(-.28,.28),(d>.85?R(5,9):R(3.5,6))*(ax>15&&y>0&&d>.8?1.25:1),R(1,1.7),de(q))}
  if(!hocico)return e;
  // hocico

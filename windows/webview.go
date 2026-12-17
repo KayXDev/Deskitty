@@ -4,7 +4,6 @@ package main
 
 import (
 	_ "embed"
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -260,10 +259,4 @@ func entero(b bool) uintptr {
 		return 1
 	}
 	return 0
-}
-
-// literal convierte un texto en un literal seguro de JavaScript.
-func literal(s string) string {
-	b, _ := json.Marshal(s)
-	return string(b)
 }

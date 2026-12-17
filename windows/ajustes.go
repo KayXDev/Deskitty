@@ -12,17 +12,27 @@ import (
 
 type ajustes struct {
 	Color    string  `json:"color"`
-	Talla    float64 `json:"talla"`
 	Nombre   string  `json:"nombre"`
+	Cuello   string  `json:"cuello"`
+	Gorro    bool    `json:"gorro"`
+	Dos      bool    `json:"dos"`
+	Color2   string  `json:"color2"`
+	Nombre2  string  `json:"nombre2"`
+	Cuello2  string  `json:"cuello2"`
+	Gorro2   bool    `json:"gorro2"`
+	Talla    float64 `json:"talla"`
 	Ventanas bool    `json:"ventanas"`
 	Planta   bool    `json:"planta"`
+	Sonido   bool    `json:"sonido"`
 	Ahorro   bool    `json:"ahorro"`
 	Descanso int     `json:"descanso"`
+	Carino   float64 `json:"carino"`
 	Visto    bool    `json:"visto"`
 }
 
 func leeAjustes(carpeta string) ajustes {
-	a := ajustes{Color: "naranja", Talla: 0.85, Nombre: "Gatito", Ventanas: true, Planta: true}
+	a := ajustes{Color: "naranja", Nombre: "Gatito", Cuello: "nada", Color2: "siames", Nombre2: "Luna", Cuello2: "nada",
+		Talla: 0.85, Ventanas: true, Planta: true, Sonido: true}
 	if b, err := os.ReadFile(filepath.Join(carpeta, "ajustes.json")); err == nil {
 		_ = json.Unmarshal(b, &a)
 	}

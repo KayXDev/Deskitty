@@ -4,6 +4,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -54,12 +55,12 @@ func main() {
 	_ = os.MkdirAll(g.carpeta, 0o755)
 	g.ajustes = leeAjustes(g.carpeta)
 	// el gato siempre está a la vista: que el navegador no lo pare por creerlo tapado
-	_ = os.Setenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--disable-features=CalculateNativeWinOcclusion")
+	_ = os.Setenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--disable-features=CalculateNativeWinOcclusion --autoplay-policy=no-user-gesture-required")
 
 	g.creaVentana()
 	go vigilaRaton(g.ventana)
 	g.ponIcono(0)
-	g.nav.respuesta, g.nav.transparente = g.responde, true
+	g.nav.respuesta, g.nav.mensaje, g.nav.transparente = g.responde, g.delPanel, true
 	g.entorno.fallo, g.entorno.caido = g.fallo, g.reabre
 	g.entorno.arrancar(g.carpeta, func() { g.nav.abrir(&g.entorno, g.ventana, web.Pagina("gato"), g.listo) })
 	if g.prueba {
@@ -211,7 +212,7 @@ func (g *gatito) listo() {
 		return
 	}
 	g.cargado = true
-	g.aplica(true)
+	g.aplica(1)
 	g.programa(100)
 	if !g.Visto && !g.prueba {
 		g.Visto = true
@@ -220,15 +221,23 @@ func (g *gatito) listo() {
 	}
 }
 
-func (g *gatito) aplica(saluda bool) {
-	a, l := g.ajustes, "en"
-	if espanol {
-		l = "es"
-	}
-	g.nav.js(fmt.Sprintf("color(%s);tamano(%g);subirVentanas(%t);planta(%t);descanso(%d);llamar(%s,'%s',%t);ahorro(%t)",
-		literal(a.Color), a.Talla, a.Ventanas, a.Planta, a.Descanso, literal(a.Nombre), l, saluda, a.Ahorro || ahorroWindows()))
+// aplica manda todos los ajustes al gato. saluda: 0 nadie, 1 el primer gato, 2 el segundo.
+func (g *gatito) aplica(saluda int) {
+	g.nav.js(fmt.Sprintf("configura(Object.assign(%s,{idioma:'%s',saluda:%d,ahorro:%t}))", g.json(), idioma(), saluda, g.Ahorro || ahorroWindows()))
 	g.antes, g.repaso = "", time.Time{}
 	g.enviaEstado()
+}
+
+func (g *gatito) json() string {
+	b, _ := json.Marshal(g.ajustes)
+	return string(b)
+}
+
+func idioma() string {
+	if espanol {
+		return "es"
+	}
+	return "en"
 }
 
 func ahorroWindows() bool {

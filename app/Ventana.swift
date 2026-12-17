@@ -12,7 +12,7 @@ extension Delegado {
 
     private func crearVentana() {
         guard let carpeta = Bundle.main.resourceURL?.appendingPathComponent("web") else { return }
-        let tamano = NSRect(x: 0, y: 0, width: 700, height: 580)
+        let tamano = NSRect(x: 0, y: 0, width: 700, height: 612)
         let v = NSWindow(contentRect: tamano, styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
                          backing: .buffered, defer: false)
         v.title = "Deskitty"
@@ -47,20 +47,9 @@ extension Delegado {
 
     func enviarEstado() {
         guard let p = panelWeb else { return }
-        var estado: [String: Any] = [
-            "color": ajustes.string(forKey: "color") ?? "naranja",
-            "talla": ajustes.double(forKey: "talla"),
-            "nombre": ajustes.string(forKey: "nombre") ?? "Gatito",
-            "ventanas": ajustes.bool(forKey: "ventanas"),
-            "planta": ajustes.bool(forKey: "planta"),
-            "ahorro": ajustes.bool(forKey: "ahorro"),
-            "descanso": ajustes.integer(forKey: "descanso"),
-            "idioma": espanol ? "es" : "en"
-        ]
-        if #available(macOS 13.0, *) { estado["inicio"] = SMAppService.mainApp.status == .enabled }
-        guard let d = try? JSONSerialization.data(withJSONObject: estado),
-              let s = String(data: d, encoding: .utf8) else { return }
-        p.evaluateJavaScript("estado(\(s));0", completionHandler: nil)
+        var extra: [String: Any] = [:]
+        if #available(macOS 13.0, *) { extra["inicio"] = SMAppService.mainApp.status == .enabled }
+        p.evaluateJavaScript("estado(\(estado(extra)));0", completionHandler: nil)
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -73,7 +62,9 @@ extension Delegado {
             case "comer": comer()
             case "pelota": pelota()
             case "laser": laser()
+            case "caja": caja()
             case "rascar": rascar()
+            case "esconder": esconder()
             case "dormir": dormir()
             case "limpiar": limpiar()
             case "cerrar": cerrar()
@@ -83,12 +74,19 @@ extension Delegado {
         }
         guard let clave = m["ajuste"] as? String, let valor = m["valor"] else { return }
         switch clave {
-        case "color", "talla", "ventanas", "planta", "ahorro", "descanso":
+        case "color", "color2", "cuello", "cuello2", "gorro", "gorro2", "talla", "ventanas", "planta",
+             "sonido", "ahorro", "descanso":
             ajustes.set(valor, forKey: clave)
             aplicarAjustes()
-        case "nombre":
+        case "nombre", "nombre2":
             ajustes.set(String("\(valor)".prefix(24)), forKey: clave)
-            aplicarAjustes(saludar: true)
+            aplicarAjustes(saluda: clave == "nombre" ? 1 : 2)
+        case "dos":
+            ajustes.set(valor, forKey: clave)
+            aplicarAjustes(saluda: ajustes.bool(forKey: "dos") ? 2 : 0)
+        case "carino":   // lo manda el propio gato al jugar con él
+            ajustes.set(valor, forKey: clave)
+            enviarEstado()
         case "inicio":
             alternaInicio()
             enviarEstado()

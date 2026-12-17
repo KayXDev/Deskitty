@@ -30,7 +30,7 @@ jobs:
           V="${GITHUB_REF_NAME#v}"
           case "$V" in
             [0-9]*) ;;
-            *) V=1.1.0 ;;
+            *) V=1.2.0 ;;
           esac
           ./scripts/construir.sh "$V"
       - name: Abrir la app y comprobar que el gato se dibuja

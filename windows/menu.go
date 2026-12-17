@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"strings"
 )
 
@@ -32,58 +31,23 @@ func (c *constructor) pon(menu uintptr, titulo string, marcado bool, accion func
 
 func (c *constructor) raya(menu uintptr) { llama(user32, "AppendMenuW", menu, 0x800, 0, 0) }
 
-func (c *constructor) grupo(menu uintptr, titulo string) uintptr {
-	sub := llama(user32, "CreatePopupMenu")
-	llama(user32, "AppendMenuW", menu, 0x10, sub, ptr(texto(titulo)))
-	return sub
-}
-
 func (g *gatito) menu() {
 	if g.enMenu || !g.cargado {
 		return
 	}
 	g.enMenu = true
 	defer func() { g.enMenu = false }()
-	c, m, a := &constructor{}, llama(user32, "CreatePopupMenu"), &g.ajustes
-	cambia := func(f func()) func() { return func() { f(); a.guarda(g.carpeta); g.aplica(false) } }
-
+	c, m := &constructor{}, llama(user32, "CreatePopupMenu")
 	c.pon(m, T("Abrir Deskitty…", "Open Deskitty…"), false, g.abreVentana)
 	c.raya(m)
 	for _, o := range [][3]string{{"Ven aquí", "Come here", "ven"}, {"Dar de comer", "Feed", "comer"}, {"Lanzar pelota", "Throw ball", "pelota"},
-		{"Puntero láser", "Laser pointer", "laser"}, {"Arañar", "Scratch", "rascar"},
-		{"Borrar arañazos", "Clear scratches", "limpiar"}, {"A dormir", "Go to sleep", "dormir"}} {
+		{"Puntero láser", "Laser pointer", "laser"}, {"Caja de cartón", "Cardboard box", "caja"}, {"Arañar", "Scratch", "rascar"},
+		{"Esconderse", "Hide", "esconder"}, {"A dormir", "Go to sleep", "dormir"}, {"Borrar arañazos", "Clear scratches", "limpiar"}} {
 		accion := o[2]
 		c.pon(m, T(o[0], o[1]), false, func() { g.accion(accion) })
 	}
 	c.raya(m)
-	s := c.grupo(m, "Color")
-	for _, o := range [][3]string{{"naranja", "Naranja", "Orange"}, {"gris", "Gris", "Grey"}, {"negro", "Negro", "Black"}, {"blanco", "Blanco", "White"}} {
-		v := o[0]
-		c.pon(s, T(o[1], o[2]), a.Color == v, cambia(func() { a.Color = v }))
-	}
-	s = c.grupo(m, T("Tamaño", "Size"))
-	for _, o := range []struct {
-		v      float64
-		es, en string
-	}{{0.6, "Pequeño", "Small"}, {0.85, "Mediano", "Medium"}, {1.25, "Grande", "Large"}} {
-		v := o.v
-		c.pon(s, T(o.es, o.en), a.Talla == v, cambia(func() { a.Talla = v }))
-	}
-	s = c.grupo(m, T("Recordar descanso", "Break reminder"))
-	for _, min := range []int{0, 25, 45, 60} {
-		v, t := min, T(fmt.Sprintf("Cada %d min", min), fmt.Sprintf("Every %d min", min))
-		if v == 0 {
-			t = T("Nunca", "Never")
-		}
-		c.pon(s, t, a.Descanso == v, cambia(func() { a.Descanso = v }))
-	}
-	c.raya(m)
-	c.pon(m, T("Subir a las ventanas", "Climb on windows"), a.Ventanas, cambia(func() { a.Ventanas = !a.Ventanas }))
-	c.pon(m, T("Mostrar planta", "Show plant"), a.Planta, cambia(func() { a.Planta = !a.Planta }))
-	c.pon(m, T("Ahorro de energía", "Energy saver"), a.Ahorro, cambia(func() { a.Ahorro = !a.Ahorro }))
-	inicio := alIniciar()
-	c.pon(m, T("Abrir al iniciar Windows", "Open at startup"), inicio, func() { ponAlIniciar(!inicio) })
-	c.raya(m)
+	c.pon(m, T("Sonidos", "Sounds"), g.Sonido, func() { g.Sonido = !g.Sonido; g.ajustes.guarda(g.carpeta); g.aplica(0) })
 	c.pon(m, T("Cerrar Deskitty", "Quit Deskitty"), false, func() { g.accion("cerrar") })
 
 	p := cursor()
