@@ -9,12 +9,12 @@ const fija=(hx,hy,fx,at,r)=>pataM(hx,hy,fx,[0,0],at,r);
 // Zarpazo contra la pared: altura de la pata y si está apretando (baja despacio, sube rápido)
 function trazo(t,d){const u=(t*1.55+d)%1;return u<.6?{h:mez(17,-25,sua(u/.6)),ap:true}:{h:mez(-25,17,sua((u-.6)/.4)),ap:false}}
 function postura(e,t,f,v,sinResp){const S=Math.sin,br=sinResp?0:S(t*2.1);
- const col=(b,w)=>b.map((p,i)=>[p[0]+S(t*w-i*.8)*i*1.6,p[1]+S(t*w*.8-i*.7+1)*i*1,p[2]]);
+ const col=(b,w,T=t)=>b.map((p,i)=>[p[0]+S(T*w-i*.8)*i*1.6,p[1]+S(T*w-i*.7+1)*i*1,p[2]]);
  if(e=='anda'){const bo=S(f*4*Math.PI)*.9,g=d=>paso(f+d,13,.62,7);
   return plano([[-37,-42+bo,19],[-14,-43-bo*.4,19.5],[12,-43-bo*.6,19],[33,-48-bo,17]],col([[-50,-48,7.5],[-70,-56,9.5],[-81,-78,9.5],[-74,-100,5]],2.3),
    [pataM(-36,-35,-37,g(0),1,13),pataM(30,-37,32,g(.25),0,11.5),pataM(-30,-34,-30,g(.5),1,12),pataM(36,-37,39,g(.75),0,11)],[47,-72-bo*1.1,S(f*2*Math.PI)*.025],.2)}
  if(e=='corre'){const g=(d,A)=>paso(f+d,A,.38,13),q=f*2*Math.PI,fl=S(q+.6)*4,bo=Math.abs(S(q))*4;
-  return plano([[-37,-40-bo+fl*.5,18.5],[-14,-43-bo-fl,19],[12,-43-bo-fl*.8,18.5],[34,-45-bo+fl*.6,17]],col([[-50,-46-bo,7.5],[-72,-50-bo,9],[-92,-55-bo+S(q)*4,9],[-110,-53+S(q-.8)*7,4.5]],4),
+  return plano([[-37,-40-bo+fl*.5,18.5],[-14,-43-bo-fl,19],[12,-43-bo-fl*.8,18.5],[34,-45-bo+fl*.6,17]],col([[-50,-46-bo,7.5],[-72,-50-bo,9],[-92,-55-bo+S(q)*4,9],[-110,-53+S(q-.8)*7,4.5]],4,q/4),
    [pataM(-36,-34-bo,-36,g(0,27),1,13),pataM(31,-35-bo,34,g(.5,27),0,11.5),pataM(-30,-33-bo,-30,g(.1,27),1,12),pataM(36,-35-bo,40,g(.6,27),0,11)],[50,-66-bo+fl*.5,-.04+S(q)*.04],-.05)}
  if(e=='tumbado'||e=='duerme'){const d=e=='duerme',b=sinResp?0:S(t*(d?1.5:2))*.9;
   return plano([[-40,-20-b*.5,19+b*.5],[-15,-23-b,22+b],[10,-23-b,21.5+b],[28,-25-b*.5,18]],col([[-54,-12,7.5],[-74,-8,9],[-92,-10,8.5],[-105,d?-8:-19,4.5]],d?.5:1.6).map((p,i)=>[p[0],Math.min(p[1],-p[2]+1),p[2]]),

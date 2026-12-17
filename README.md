@@ -27,9 +27,19 @@ Requires macOS 12 or later, on Apple Silicon or Intel.
 
 ## Energy use
 
-The cat is drawn at 60 frames per second only while it moves. That drops to 20 when it sits, 15 when it lies down and 10 when it sleeps. At rest, the body is drawn once and reused.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="recursos/consumo-oscuro.svg">
+  <img src="recursos/consumo-claro.svg" width="720" alt="CPU use as a share of one core: sleeping 7%, lying down 9%, sitting 10%, grooming 19%, walking 21%, running 25%">
+</picture>
 
-It pauses when the display is off, falls asleep when you leave the mouse alone, and follows your Mac's Low Power Mode.
+The numbers come from a server without a graphics card, so they are useful for comparing activities, not for predicting what your Mac will show. To check yours, open Activity Monitor and look for Deskitty and its web content process.
+
+How it keeps the load down:
+
+- The cat moves at 60 frames per second, and drops to about 20 when it sits and 10 when it sleeps.
+- Every step of its walk is drawn hair by hair once, then reused.
+- It pauses when the display is off and falls asleep when you leave the mouse alone.
+- It follows your Mac's Low Power Mode, and there is an **Energy saver** option in the menu.
 
 ## Privacy
 
@@ -50,7 +60,7 @@ To try the cat on any system, open `web/demo.html` in a browser.
 | `app/` | The Mac app, in Swift: transparent window, menu and mouse handling |
 | `web/` | The cat: fur (`pelaje.js`), poses (`posturas.js`), behaviour (`cerebro.js`), drawing (`dibujo.js`) and main loop (`principal.js`) |
 | `tests/` | Simulations of the cat's daily life |
-| `scripts/` | Build script |
+| `scripts/` | Build script and CPU measurement (`medir_consumo.py`) |
 
 The code and its comments are in Spanish.
 

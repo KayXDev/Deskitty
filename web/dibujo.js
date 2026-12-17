@@ -1,7 +1,17 @@
 // Pinta el gato en su lienzo y lo coloca en la pantalla.
 function medida(){const d=window.devicePixelRatio||1,w=Math.round(UW*K*d),h=Math.round(UH*K*d);if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h;cv.style.width=w/d+'px';cv.style.height=h/d+'px'}return w/UW}
 let mirX=0,mirY=0,perfil=0;
-const CALMA={sentado:1,mimos:1,tumbado:1,duerme:1};
+const CALMA={sentado:1,mimos:1,tumbado:1,duerme:1,lava:1};
+// Ciclos ya pintados: cada paso se dibuja pelo a pelo una vez y después se reutiliza como imagen.
+const PASOS=48,RITMO_COLA={anda:2.3,sentado:1.5,mimos:3.4,tumbado:1.6,duerme:.5,lava:1.5,rasca:3,come:2},ciclos=new Map();
+function ciclo(c,e,nombre,f,[bx,by,bw,bh],pintar){const id=nombre+version+'/'+e;let l=ciclos.get(id);ciclos.delete(id);ciclos.set(id,l??=[]);
+ if(ciclos.size>7)ciclos.delete(ciclos.keys().next().value);
+ const i=Math.floor((f-Math.floor(f))*PASOS)%PASOS;let m=l[i];
+ if(!m){m=l[i]=document.createElement('canvas');m.width=Math.ceil(bw*e);m.height=Math.ceil(bh*e);const k=m.getContext('2d');k.setTransform(e,0,0,e,-bx*e,-by*e);pintar(k,(i+.5)/PASOS);volumen(k)}
+ c.drawImage(m,bx,by,m.width/e,m.height/e)}
+function cola(c,e,o){const w=RITMO_COLA[est],p=2*Math.PI/w;
+ if(gir||resto||incl||!w){pelo(c,TX.cola,o,12,4,P.a[0],true);volumen(c);return}
+ ciclo(c,e,'cola-'+est,t/p,[-124,-124,90,134],(k,f)=>pelo(k,TX.cola,postura(est,f*p,0,0,true),12,4,P.a[0],true))}
 const foto=document.createElement('canvas');let clave='';
 function volumen(c){c.globalCompositeOperation='source-atop';const g=c.createLinearGradient(0,-60,0,2);g.addColorStop(0,P.sm+'00');g.addColorStop(1,P.sm+'22');c.fillStyle=g;c.fillRect(-UW/2,-60,UW,94);c.globalCompositeOperation='source-over'}
 function cuerpo(c,o,brazo){
@@ -13,7 +23,7 @@ function cuerpo(c,o,brazo){
 function pata(c,o,i,z){const l=z<0&&gir<.6;pelo(c,l?TX.lejos:TX.cerca,o,i,3,l?P.o[0]:P.a[0],true,z,z*.8);garra(c,o,i,z*.8)}
 // En reposo el cuerpo se dibuja una sola vez y se reutiliza: casi no gasta.
 function cuerpoQuieto(c,e){const k=[est,version,e,cv.width].join();
- if(k!=clave){clave=k;foto.width=cv.width;foto.height=cv.height;const f=foto.getContext('2d');f.setTransform(e,0,0,e,UW/2*e,(UH-PIE)*e);cuerpo(f,postura(est,0,0,0,true),false);volumen(f)}
+ if(k!=clave){clave=k;foto.width=cv.width;foto.height=cv.height;const f=foto.getContext('2d');f.setTransform(e,0,0,e,UW/2*e,(UH-PIE)*e);cuerpo(f,postura(est,0,0,0,true),est=='lava');volumen(f)}
  const br=Math.sin(t*(est=='duerme'?1.5:2.1));c.save();c.scale(1,1+br*(est=='duerme'||est=='tumbado'?.02:.006));c.drawImage(foto,-UW/2,-(UH-PIE),UW,UH);c.restore()}
 function pinta(dt){const e=medida(),c=cx,o=postura(est,t,fase,vx*dir);
  if(resto){const D=est=='cogido'?.22:est=='cae'?.18:.34,k=1-sua(tc/D);if(k<=0)resto=null;else{if(!resto.dif)resto=Object.assign(resto.map((v,i)=>v-o[i]),{dif:1});for(let i=0;i<o.length;i++)o[i]+=resto[i]*k}}
@@ -21,10 +31,11 @@ function pinta(dt){const e=medida(),c=cx,o=postura(est,t,fase,vx*dir);
  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);
  const co=Math.cos(ang),gx=co<0?-1:1;gir=Math.acos(Math.min(1,Math.abs(co)));if(gir<.02)gir=0;dobla=gir?.5*Math.sin(2*gir)*Math.sign(angV||1)*gx*Math.min(1,Math.abs(angV)/4):0;
  c.setTransform(e*gx,0,0,e,UW/2*e,(UH-PIE)*e);if(incl){c.translate(0,-45);c.rotate(incl);c.translate(0,45)}
- pelo(c,TX.cola,o,12,4,P.a[0],true);
- volumen(c);
+ const marcha=(est=='anda'||est=='corre')&&!gir&&!resto&&!incl;
+ if(!(marcha&&est=='corre'))cola(c,e,o);
  const brazo=est=='lava',quieto=CALMA[est]&&!resto&&!gir;
- if(quieto)cuerpoQuieto(c,e);else{cuerpo(c,o,brazo);volumen(c)}
+ if(marcha)ciclo(c,e,est,fase,est=='corre'?[-124,-82,200,94]:[-72,-82,140,94],(k,f)=>{const q=postura(est,0,f,0);if(est=='corre')pelo(k,TX.cola,q,12,4,P.a[0],true);cuerpo(k,q,false)});
+ else if(quieto)cuerpoQuieto(c,e);else{cuerpo(c,o,brazo);volumen(c)}
  // cabeza
  const [hx,hy,hz]=punto(o[60],o[61],0),he=1.13*(1+hz*.0012*Math.sin(gir)),cg=Math.cos(gir);c.save();c.translate(hx,hy);c.rotate(o[62]*cg);c.scale(he,he);
  // la cara mira un poco hacia donde va: morro y ojos se desplazan sobre la cabeza
