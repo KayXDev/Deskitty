@@ -8,12 +8,27 @@ if ! xcode-select -p >/dev/null 2>&1; then
 fi
 APP=build/Deskitty.app
 rm -rf build && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-for ARQ in arm64 x86_64; do
-  swiftc -swift-version 5 -O -target "$ARQ-apple-macos12.0" app/*.swift -o "build/Deskitty-$ARQ" \
+compilar() { # arquitectura y opciones extra
+  local arq="$1"; shift
+  swiftc -swift-version 5 -O -target "$arq-apple-macos12.0" "$@" app/*.swift -o "build/Deskitty-$arq" \
     -framework Cocoa -framework WebKit -framework ServiceManagement
-done
-lipo -create build/Deskitty-arm64 build/Deskitty-x86_64 -output "$APP/Contents/MacOS/Deskitty"
-rm build/Deskitty-arm64 build/Deskitty-x86_64
+}
+# La de este Mac es obligatoria. La otra se añade si las herramientas de Apple la permiten.
+ESTE="$(uname -m)"
+if [ "$ESTE" = arm64 ]; then OTRO=x86_64; else OTRO=arm64; fi
+echo "Compilando para este Mac ($ESTE)..."
+compilar "$ESTE"
+LISTAS=("build/Deskitty-$ESTE")
+echo "Compilando también para $OTRO..."
+if compilar "$OTRO" -runtime-compatibility-version none >build/otro.log 2>&1; then
+  LISTAS+=("build/Deskitty-$OTRO")
+  PARA="Apple Silicon e Intel"
+else
+  if [ "$ESTE" = arm64 ]; then PARA="solo Apple Silicon"; else PARA="solo Intel"; fi
+  echo "No se ha podido para $OTRO; la app será $PARA. Detalles en build/otro.log"
+fi
+lipo -create "${LISTAS[@]}" -output "$APP/Contents/MacOS/Deskitty"
+rm -f build/Deskitty-arm64 build/Deskitty-x86_64
 sed "s/__VERSION__/$VERSION/g" app/Info.plist > "$APP/Contents/Info.plist"
 cp -R web "$APP/Contents/Resources/web"
 rm -f "$APP/Contents/Resources/web/demo.html"
@@ -22,4 +37,4 @@ codesign --force --sign "${FIRMA:--}" "$APP"
 mkdir build/dmg && cp -R "$APP" build/dmg/ && ln -s /Applications build/dmg/Applications
 hdiutil create -quiet -volname Deskitty -srcfolder build/dmg -ov -format UDZO build/Deskitty.dmg
 rm -rf build/dmg
-echo "Listo: $APP y build/Deskitty.dmg"
+echo "Listo: build/Deskitty.dmg ($PARA)"
