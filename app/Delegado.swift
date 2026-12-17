@@ -183,7 +183,7 @@ final class Delegado: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSM
         }
     }
 
-    // MARK: - Autoprueba (la usa GitHub Actions): Gatito --autoprueba
+    // MARK: - Autoprueba (la usa GitHub Actions): Deskitty --autoprueba
 
     @objc func falloPrueba() {
         print("FALLO: el gato no ha cargado a tiempo")

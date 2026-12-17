@@ -50,7 +50,7 @@ extension Delegado {
                    marcado: SMAppService.mainApp.status == .enabled)
         }
         menu.addItem(.separator())
-        opcion(menu, T("Cerrar Gatito", "Quit Gatito"), #selector(cerrar))
+        opcion(menu, T("Cerrar Deskitty", "Quit Deskitty"), #selector(cerrar))
     }
 
     private func opcion(_ menu: NSMenu, _ titulo: String, _ accion: Selector, valor: Any? = nil, marcado: Bool = false) {

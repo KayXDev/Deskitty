@@ -1,5 +1,5 @@
 <p align="center"><img src="recursos/icono.png" width="128" alt=""></p>
-<h1 align="center">Gatito</h1>
+<h1 align="center">Deskitty</h1>
 <p align="center">A fluffy cat that lives on your Mac desktop.</p>
 <p align="center"><img src="recursos/vista_previa.gif" width="640" alt="The cat walks, turns around, scratches a window, knocks over a cactus and plays with a ball"></p>
 
@@ -21,9 +21,9 @@ Everything is in the menu: right-click the cat, or click 🐱 in the menu bar.
 
 Requires macOS 12 or later, on Apple Silicon or Intel.
 
-1. Download `Gatito.dmg` from [Releases](../../releases). If there is no release yet, [build it yourself](#build-it-yourself).
-2. Open it and drag Gatito to Applications.
-3. Open Gatito. The first time, macOS warns that it can't verify the developer. Go to **System Settings → Privacy & Security** and click **Open Anyway**.
+1. Download `Deskitty.dmg` from [Releases](../../releases). If there is no release yet, [build it yourself](#build-it-yourself).
+2. Open it and drag Deskitty to Applications.
+3. Open Deskitty. The first time, macOS warns that it can't verify the developer. Go to **System Settings → Privacy & Security** and click **Open Anyway**.
 
 ## Energy use
 
@@ -33,13 +33,13 @@ It pauses when the display is off, falls asleep when you leave the mouse alone, 
 
 ## Privacy
 
-Gatito makes no network connections and asks for no permissions. To climb windows it reads their position and size, never their contents.
+Deskitty makes no network connections and asks for no permissions. To climb windows it reads their position and size, never their contents.
 
 ## Build it yourself
 
 ```bash
 xcode-select --install       # first time only
-./scripts/construir.sh       # creates build/Gatito.app and build/Gatito.dmg
+./scripts/construir.sh       # creates build/Deskitty.app and build/Deskitty.dmg
 node --test tests/*.test.js  # behaviour tests
 ```
 

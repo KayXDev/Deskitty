@@ -34,11 +34,11 @@ jobs:
           esac
           ./scripts/construir.sh "$V"
       - name: Abrir la app y comprobar que el gato se dibuja
-        run: ./build/Gatito.app/Contents/MacOS/Gatito --autoprueba
+        run: ./build/Deskitty.app/Contents/MacOS/Deskitty --autoprueba
       - uses: actions/upload-artifact@v4
         with:
-          name: Gatito
-          path: build/Gatito.dmg
+          name: Deskitty
+          path: build/Deskitty.dmg
 
   publicar:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -49,9 +49,9 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Gatito
+          name: Deskitty
       - name: Publicar la version
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" Gatito.dmg --title "Gatito $GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" Deskitty.dmg --title "Deskitty $GITHUB_REF_NAME" --generate-notes
