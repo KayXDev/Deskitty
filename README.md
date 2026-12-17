@@ -1,66 +1,61 @@
 <p align="center"><img src="recursos/icono.png" width="128" alt=""></p>
 <h1 align="center">Gatito</h1>
-<p align="center">Un gato peludo que vive en el escritorio de tu Mac.<br><em>A fluffy cat that lives on your Mac desktop. <a href="#english">English below</a>.</em></p>
-<p align="center"><img src="recursos/vista_previa.gif" width="640" alt="El gato araña una ventana, tira un cactus, juega con la pelota y come"></p>
+<p align="center">A fluffy cat that lives on your Mac desktop.</p>
+<p align="center"><img src="recursos/vista_previa.gif" width="640" alt="The cat walks, turns around, scratches a window, knocks over a cactus and plays with a ball"></p>
 
-## Qué hace
+## What it does
 
-- Pasea por encima del Dock, se sienta, se lava, bosteza, se estira y duerme.
-- Salta a tus ventanas y camina por el borde. Si mueves la ventana, va con ella; si la cierras, se cae.
-- Araña los laterales de las ventanas: saca las uñas, deja surcos y saltan virutas. Los arañazos se acumulan y siguen a la ventana; se quitan desde el menú.
-- Tiene un cactus en lo alto de una ventana y a veces lo tira.
-- Persigue el ratón, la pelota y el puntero láser.
-- Come cuando le pones el cuenco.
-- Si lo acaricias con el ratón, le salen corazones. También puedes cogerlo y soltarlo.
-- Te recuerda que descanses, si quieres.
-- Cuatro colores, tres tamaños y el nombre que elijas.
+- **Lives on your screen.** It walks above the Dock, sits, grooms, yawns, stretches and naps.
+- **Climbs your windows.** It jumps onto them and walks along the top edge. Move the window and the cat goes with it; close it and the cat falls.
+- **Scratches them, too.** Claws out, chips flying. Scratches build up and follow the window until you clear them from the menu.
+- **Plays.** It chases the cursor, a ball or a laser pointer.
+- **Knocks things over.** There is a cactus on one of your windows. It won't stay there.
+- **Eats and gets petted.** Put down a bowl, or stroke the cat with the cursor. You can also pick it up and drop it.
+- **Reminds you to take breaks**, if you want it to.
 
-Todo está en el clic derecho sobre el gato o en el 🐱 de la barra de menús.
+Choose from four coats and three sizes, and give it a name. The app is in English or Spanish, depending on your Mac's language.
 
-## Instalar
+Everything is in the menu: right-click the cat, or click 🐱 in the menu bar.
 
-1. Descarga `Gatito.dmg` desde la sección [**Releases**](../../releases).
-2. Ábrelo y arrastra Gatito a Aplicaciones.
-3. Abre Gatito. La primera vez, macOS avisará de que no conoce al desarrollador: ve a **Ajustes del Sistema → Privacidad y seguridad** y pulsa **Abrir igualmente**.
+## Install
 
-Necesita macOS 12 o posterior. Funciona en Mac con Apple Silicon e Intel.
+Requires macOS 12 or later, on Apple Silicon or Intel.
 
-## Consumo
+1. Download `Gatito.dmg` from [Releases](../../releases). If there is no release yet, [build it yourself](#build-it-yourself).
+2. Open it and drag Gatito to Applications.
+3. Open Gatito. The first time, macOS warns that it can't verify the developer. Go to **System Settings → Privacy & Security** and click **Open Anyway**.
 
-Dibuja a 60 imágenes por segundo solo cuando se mueve. Sentado baja a 20, tumbado a 15 y dormido a 10, y en reposo reutiliza el dibujo del cuerpo. Se detiene con la pantalla apagada, se duerme si dejas de usar el ratón y respeta el modo de bajo consumo del Mac.
+## Energy use
 
-## Privacidad
+The cat is drawn at 60 frames per second only while it moves. That drops to 20 when it sits, 15 when it lies down and 10 when it sleeps. At rest, the body is drawn once and reused.
 
-No se conecta a internet ni pide permisos. Para subirse a las ventanas solo lee su posición y tamaño, nunca su contenido.
+It pauses when the display is off, falls asleep when you leave the mouse alone, and follows your Mac's Low Power Mode.
 
-## Construirlo tú
+## Privacy
+
+Gatito makes no network connections and asks for no permissions. To climb windows it reads their position and size, never their contents.
+
+## Build it yourself
 
 ```bash
-xcode-select --install      # solo la primera vez
-./scripts/construir.sh      # crea build/Gatito.app y build/Gatito.dmg
-node --test tests/*.test.js # pruebas del comportamiento
+xcode-select --install       # first time only
+./scripts/construir.sh       # creates build/Gatito.app and build/Gatito.dmg
+node --test tests/*.test.js  # behaviour tests
 ```
 
-Para probar el gato en cualquier sistema, abre `web/demo.html` en el navegador.
+To try the cat on any system, open `web/demo.html` in a browser.
 
-| Carpeta | Contenido |
+| Folder | Contents |
 | --- | --- |
-| `app/` | La app de Mac en Swift: ventana transparente, menú y ratón |
-| `web/` | El gato: `pelaje.js`, `posturas.js`, `cerebro.js`, `dibujo.js`, `principal.js` |
-| `tests/` | Simulaciones de horas de vida del gato |
+| `app/` | The Mac app, in Swift: transparent window, menu and mouse handling |
+| `web/` | The cat: fur (`pelaje.js`), poses (`posturas.js`), behaviour (`cerebro.js`), drawing (`dibujo.js`) and main loop (`principal.js`) |
+| `tests/` | Simulations of the cat's daily life |
+| `scripts/` | Build script |
 
-Para publicar una versión: `git tag v1.0.0 && git push --tags`. GitHub construye la app y la sube a Releases.
+The code and its comments are in Spanish.
 
-## English
+To publish a version, push a tag such as `v1.0.0`. GitHub Actions builds the app and adds it to Releases.
 
-Gatito walks above your Dock, jumps onto your windows, scratches their edges, chases the cursor, a ball or a laser pointer, eats, naps and shows hearts when petted. Right-click the cat or use the 🐱 menu bar icon.
-
-**Install:** download `Gatito.dmg` from [**Releases**](../../releases) and drag it to Applications. On first launch, go to **System Settings → Privacy & Security** and click **Open Anyway**. Requires macOS 12 or later, on Apple Silicon or Intel.
-
-**Private by design:** no network access and no permissions. It only reads window positions and sizes, never their contents.
-
-**Build:** `./scripts/construir.sh`
-
-## Licencia
+## License
 
 [MIT](LICENSE)
