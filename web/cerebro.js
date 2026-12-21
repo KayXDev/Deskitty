@@ -41,7 +41,7 @@ function gatoSigue(antes0){const igual=id=>String(antes0.find(v=>v[0]==id))==Str
  if(n){x+=n.wx-enc.wx;y=n.y;enc=n}else{enc=null;if(est!='cogido'&&est!='salta'){vx=0;vy=0;pon('cae')}}}
 function saltar(tx,ty,plat){dir=Math.sign(tx-x)||dir;const dy=ty-y;sal={x0:x,y0:y,x1:tx,y1:ty,plat,h:26*K+Math.abs(dy)*.12,T:.42+Math.hypot(tx-x,dy)/1500};enc=null;vx=0;reb=0;rebV=-2.2;pon('salta');suena('salto')}
 function bajar(hacia){if(!enc)return;const s=Math.sign((hacia??(x+dir))-x)||1;saltar(lim(x+s*az(70,130)*K,50*K,ancho()-50*K),0,null)}
-function pedir(f){if(est=='cogido'||est=='cae'||est=='salta'){tras=f;return}if(est=='caja'){tapa=null;dejaCaja()}if(tapa){tapa=null}if(est=='arriba'){y=0}if(enc){tras=f;bajar()}else f()}
+function pedir(f){if(est=='cogido'||est=='cae'||est=='salta'){tras=f;return}if(est=='caja'){saleDeCaja();tras=f;return}if(tapa){tapa=null}if(est=='arriba'){y=0}if(enc){tras=f;bajar()}else f()}
 function trepar(){const p=de(plats.filter(q=>q!=enc));if(!p)return false;
  const tx=lim(x,p.a+60*K,p.b-60*K),lado=Math.random()<.5?-1:1,desde=lim(tx+lado*az(50,90)*K,50*K,ancho()-50*K);
  const salto=()=>{const q=plats.find(z=>z.id==p.id&&tx>z.a&&tx<z.b);if(q)saltar(tx,q.y,q);else pon('sentado',3)};
@@ -94,6 +94,7 @@ const BORDE=34;
 function alaCaja(){if(!caj||caj.g!=null||caj.y>0)return false;const s=Math.sign(caj.x-x)||1;caj.g=cual;
  ir('corre',lim(caj.x-s*105*K,50*K,ancho()-50*K),'',()=>{if(!caj){pon('sentado',2);return}dir=Math.sign(caj.x-x)||1;pon('acecha',.6);luego=()=>{if(!caj){pon('sentado',2);return}caj.s=9;saltar(caj.x,0,null);tras=()=>{tapa={tipo:'abajo',y:BORDE*K};pon('caja',az(9,16));suena('caja')}}});return true}
 function dejaCaja(){if(caj&&caj.g==cual){caj.g=null;caj.s=Math.min(caj.s,.4);caj.l=Math.min(caj.l,40)}}
+function saleDeCaja(){tapa=null;dejaCaja();const s=x<ancho()/2?1:-1;saltar(lim(x+s*130*K,50*K,ancho()-50*K),0,null)}
 
 // --- los dos juntos: se saludan, se persiguen o duermen la siesta ---
 function juntos(){const o=otro();if(!o||enc||o.enc||o.tapa||tapa)return false;const s=Math.sign(o.x-x)||1,q=Math.random();
@@ -105,7 +106,7 @@ function juntos(){const o=otro();if(!o||enc||o.enc||o.tapa||tapa)return false;co
 function elegir(){if(tapa&&est!='caja'){salirDeDetras();return}
 const r=Math.random(),h=new Date().getHours(),noche=h>=23||h<7,[a,b]=limites();seguir='';luego=null;
  if(est=='acecha'){pon('sentado',3);return}
- if(est=='caja'){tapa=null;dejaCaja();const s=x<ancho()/2?1:-1;saltar(lim(x+s*130*K,50*K,ancho()-50*K),0,null);return}
+ if(est=='caja'){saleDeCaja();return}
  if(est=='duerme'){pon('estira',1.7);return}
  if(com&&(com.g??cual)==cual){irAComer();return}
  if(laser>0){cazar('laser');return}
@@ -184,7 +185,7 @@ function avanzaGato(dt,A){const s=encima(),mov=movRaton,est0=est;t+=dt;tc+=dt;ha
   if(!p){tapa=null;vx=vy=0;pon('cae')}else{tapa.y=p.y;const k=sua((t-.6)/.7)*(1-sua((t-2.2)/.4))+sua((t-3)/.5);y=p.y-mez(150,80,k)*K+sua((t-4.2)/.8)*80*K;if(t>fin){tapa=null;enc=p;y=p.y;rebV=1.5;pon('sentado',az(3,6))}}
  }else if(est=='asoma'){const q=tapa;if(!q){pon('sentado',2)}else{
    const k=sua(t/.55)*(1-sua((t-2.5)/.45));x=q.e+q.d*mez(112,33,k)*K;if(t>fin){if(--asomos>0)pon('asoma',az(2.9,3.6));else{salirDeDetras();suena('prrp')}}}
- }else if(est=='caja'){if(!caj){tapa=null;pon('sentado',2)}else{x+=(caj.x-dir*8*K-x)*(1-Math.exp(-dt*12));const c=(t%6.5)/6.5,k=sua((c-.55)/.07)*(1-sua((c-.85)/.07));y=-(16+k*74)*K;tapa.y=BORDE*K;if(t>fin&&k==0)elegir()}
+ }else if(est=='caja'){if(!caj||!tapa){tapa=null;dejaCaja();pon('sentado',2)}else{x+=(caj.x-dir*8*K-x)*(1-Math.exp(-dt*12));const c=(t%6.5)/6.5,k=sua((c-.55)/.07)*(1-sua((c-.85)/.07));y=-(16+k*74)*K;tapa.y=BORDE*K;if(t>fin&&k==0)elegir()}
  }else{
   if(s&&!M.b&&mov>.5){mimo=Math.min(1.6,mimo+dt*1.6);if(est=='mimos')quiere(dt*.35)}else mimo=Math.max(0,mimo-dt*.45);
   if(mimo>.6&&est!='mimos'&&est!='come'&&laser<=0){luego=null;pon('mimos')}
@@ -220,7 +221,8 @@ function avanzaGato(dt,A){const s=encima(),mov=movRaton,est0=est;t+=dt;tc+=dt;ha
 function giraCuerpo(dt){const m=dir>0?0:Math.PI;if(ang==m&&!angV)return;const k=est=='corre'||est=='salta'?190:95;
  angV+=((m-ang)*k-angV*2*Math.sqrt(k)*.92)*dt;ang+=angV*dt;
  if(ang<0||ang>Math.PI){ang=lim(ang,0,Math.PI);angV=0}if(Math.abs(m-ang)<.015&&Math.abs(angV)<.4){ang=m;angV=0}}
-function aterriza(){const f=tras;tras=null;if(f)f();else pon('tumbado',.7)}
+// Primero deja de saltar o caer: si lo pendiente vuelve a llamar a pedir(), ya no se queda a medias
+function aterriza(){const f=tras;tras=null;pon('tumbado',.7);if(f)f()}
 function corazon(){part.push({k:'c',x:az(-12,30),y:est=='come'?-70:est=='duerme'||est=='tumbado'?-76:-112,l:1.7,m:1.7,g:az(-.3,.3)})}
 function mueveP(dt,A){const p=pel,R=11*K;
  if(p.m){if(M.b){const a=1-Math.exp(-dt*25),ax=p.x,ay=p.y;p.x+=(M.x-p.x)*a;p.y=Math.max(0,p.y+(M.y-R-p.y)*a);p.vx=mez(p.vx,(p.x-ax)/dt,.3);p.vy=mez(p.vy,(p.y-ay)/dt,.3)}else{p.m=false;p.vx=lim(p.vx,-1500,1500);p.vy=lim(p.vy,-1500,1500)}p.l=90}

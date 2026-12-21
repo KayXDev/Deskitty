@@ -123,6 +123,11 @@ func (g *gatito) delPanel(texto string) {
 		g.ajustes = antes
 		return
 	}
+	for _, n := range []*string{&g.Nombre, &g.Nombre2} { // como en Mac, nombres de 24 letras como mucho
+		if r := []rune(*n); len(r) > 24 {
+			*n = string(r[:24])
+		}
+	}
 	g.ajustes.guarda(g.carpeta)
 	saluda := 0
 	switch m.Ajuste {

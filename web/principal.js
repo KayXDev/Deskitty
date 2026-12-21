@@ -86,7 +86,9 @@ function ritmo(){let f=0;cada(()=>{f=Math.max(f,ritmoGato())});return ahorroOn?M
 const PAUSADO={duerme:[15,10],tumbado:[30,15],sentado:[30,20],mimos:[30,20],caja:[30,20]};
 function ritmoGato(){if(resto||angV||reb||Math.abs(sacV)>.05||(pel&&(pel.m||pel.vx||pel.y))||laser>0||(caj&&caj.y>0)||(pla&&!pla.q&&(pla.y||pla.vy)))return 60;
  if(est=='caja'&&t%6.5>3.4&&t%6.5<6.2)return 60;return PAUSADO[est]?PAUSADO[est][ahorroOn||quietoRaton>3?1:0]:60}
-function bucle(a){const dt=Math.min(.15,(a-ult)/1000);ult=a;if(dt>0)cuadro(dt);sigue()}
+// Si algo falla en un cuadro, el bucle sigue: mejor un tropiezo que un gato congelado para siempre
+function bucle(a){const dt=Math.min(.15,(a-ult)/1000);ult=a;try{if(dt>0)cuadro(dt)}catch(e){console.error(e);cada(rescata)}finally{sigue()}}
+function rescata(){sal=null;tras=null;luego=null;tapa=null;enc=null;y=0;vx=vy=0;pon('sentado',2)}
 function sigue(){const f=ritmo();f>=60?requestAnimationFrame(bucle):setTimeout(()=>requestAnimationFrame(bucle),1000/f-9)}
 
 // --- órdenes desde la app ---

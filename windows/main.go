@@ -127,9 +127,15 @@ func (g *gatito) creaVentana() {
 	llama(user32, "SetWindowLongPtrW", g.ventana, estilo, llama(user32, "GetWindowLongPtrW", g.ventana, estilo)|wsExLayered|wsExTransparent)
 	llama(user32, "SetLayeredWindowAttributes", g.ventana, 0, 0, 0)
 	// aviso de pantalla encendida o apagada
-	pantalla := guid{0x6fe69556, 0x704a, 0x47a0, [8]byte{0x8f, 0x24, 0xc2, 0x8d, 0x93, 0x6f, 0xda, 0x47}}
-	llama(user32, "RegisterPowerSettingNotification", g.ventana, uintptr(unsafe.Pointer(&pantalla)), 0)
+	llama(user32, "RegisterPowerSettingNotification", g.ventana, uintptr(unsafe.Pointer(&guidPantalla)), 0)
+	// y de ahorro de batería activado o desactivado
+	llama(user32, "RegisterPowerSettingNotification", g.ventana, uintptr(unsafe.Pointer(&guidAhorro)), 0)
 }
+
+var (
+	guidPantalla = guid{0x6fe69556, 0x704a, 0x47a0, [8]byte{0x8f, 0x24, 0xc2, 0x8d, 0x93, 0x6f, 0xda, 0x47}} // GUID_CONSOLE_DISPLAY_STATE
+	guidAhorro   = guid{0xe00958c0, 0xc213, 0x4ace, [8]byte{0xac, 0x77, 0xfe, 0xcc, 0xed, 0x2e, 0xee, 0xa5}} // GUID_POWER_SAVING_STATUS
+)
 
 // zonaUtil es la pantalla principal sin la barra de tareas. Se deja un punto libre arriba
 // para que Windows no la confunda con un programa a pantalla completa.
@@ -180,8 +186,15 @@ func (g *gatito) proc(h uintptr, tipo uint32, w, l uintptr) uintptr {
 		return 0
 	case wmPowerBroadcast:
 		if w == 0x8013 && l != 0 { // cambio de un ajuste de energía
-			datos := *(**[6]uint32)(unsafe.Pointer(&l))
-			g.apagada = datos[5]&0xff == 0
+			datos := *(**[6]uint32)(unsafe.Pointer(&l)) // GUID, tamaño y el dato
+			switch datos[0] {
+			case guidPantalla.A:
+				g.apagada = datos[5]&0xff == 0
+			case guidAhorro.A:
+				if g.cargado {
+					g.aplica(0)
+				}
+			}
 		}
 		return 1
 	case wmDestroy:

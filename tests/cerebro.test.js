@@ -1,4 +1,4 @@
-// Simula horas de vida del gato sin pantalla. Uso: node --test tests/
+// Simula horas de vida del gato sin pantalla. Uso: node --test tests/*.test.js
 const test=require('node:test'),assert=require('node:assert'),fs=require('fs'),vm=require('vm'),path=require('path');
 function gato(){
  const ctx=new Proxy({},{get:(o,k)=>k in o?o[k]:k=='createImageData'||k=='getImageData'?()=>({data:[0,0,0,255]}):()=>({addColorStop(){}}),set:(o,k,v)=>(o[k]=v,true)});
@@ -41,3 +41,12 @@ test('se esconde detrás de una ventana y acaba saliendo',()=>{const r=gato();
  r('tapa=null;enc=null;y=0;pon("sentado",9);x=300;escondite();hasta("asoma",30);ventanas([])');assert.equal(r('tapa'),null);r('corre_(3)');assert.equal(r('y'),0)});
 test('el cariño sube, avisa a la app y cambia su conducta',()=>{const r=gato();r('var av=[];avisaApp=m=>av.push(m);carino=7.9;quiere(.3)');assert.equal(r('nivel()'),1);assert.equal(r('av[0].ajuste'),'carino');
  r('carino=100;raton(700,200,false);avanza(1/60);raton(700,200,false);quietoRaton=60;pon("sentado",.1);var d=false;for(let i=0;i<60*90&&!d;i++){avanza(1/60);d=est=="duerme"&&Math.abs(x-700)<120}');assert.ok(r('d'),'duerme junto al ratón')});
+test('una orden en pleno salto no lo deja a medias',()=>{const r=gato();
+ r('ventanas([[7,500,400,500,380]]);x=300;saltar(700,400,plats[0]);esconder();corre_(3)');assert.notEqual(r('est=="salta"&&!sal'),true);
+ r('corre_(20)');assert.ok(r('isFinite(x+y)'))});
+test('pedirle algo dentro de la caja lo saca de un salto',()=>{const r=gato();
+ r('caja()');assert.ok(r('hasta("caja",25)'));r('duerme();corre_(3)');assert.equal(r('est'),'duerme');assert.equal(r('y'),0);
+ // con dos gatos: uno en la caja y el otro cayendo cuando llega la orden
+ r('configura({color:"naranja",nombre:"A",dos:true,color2:"gris",nombre2:"B",talla:.85,ventanas:true,planta:true,descanso:0,idioma:"es"});caj={x:600,y:0,vy:0,l:120,g:null,s:0};con(1,()=>{pon("sentado",99);alaCaja()})');
+ r('for(let i=0;i<60*25&&con(1,()=>est)!="caja";i++)avanza(1/60)');assert.equal(r('con(1,()=>est)'),'caja');
+ r('y=400;vy=0;pon("cae");esconder();corre_(4)');assert.ok(r('con(1,()=>est!="caja"||!!tapa)'),'sin caja a medias')});
