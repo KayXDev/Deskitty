@@ -21,7 +21,7 @@ import (
 
 type gatito struct {
 	ajustes
-	carpeta, antes            string
+	carpeta, antes, vecinas   string
 	ventana, instancia, icono uintptr
 	panel                     uintptr
 	panelNav                  *navegador
@@ -109,7 +109,7 @@ func (g *gatito) creaVentana() {
 		c.Tam, c.Instancia, c.Cursor, c.Icono = uint32(unsafe.Sizeof(c)), g.instancia, flecha, g.icono
 		llama(user32, "RegisterClassExW", uintptr(unsafe.Pointer(&c)))
 	}
-	g.zona = zonaUtil()
+	g.zona = g.zonaUtil()
 	z := g.zona
 	g.ventana = llama(user32, "CreateWindowExW", wsExTopmost|wsExToolWindow|wsExNoActivate, ptr(texto("Deskitty")), ptr(texto("Deskitty")),
 		wsPopup, uintptr(z.Izq), uintptr(z.Arr), uintptr(z.Der-z.Izq), uintptr(z.Aba-z.Arr), 0, 0, g.instancia, 0)
@@ -127,17 +127,40 @@ func (g *gatito) creaVentana() {
 	llama(user32, "SetWindowLongPtrW", g.ventana, estilo, llama(user32, "GetWindowLongPtrW", g.ventana, estilo)|wsExLayered|wsExTransparent)
 	llama(user32, "SetLayeredWindowAttributes", g.ventana, 0, 0, 0)
 	// aviso de pantalla encendida o apagada
-	pantalla := guid{0x6fe69556, 0x704a, 0x47a0, [8]byte{0x8f, 0x24, 0xc2, 0x8d, 0x93, 0x6f, 0xda, 0x47}}
-	llama(user32, "RegisterPowerSettingNotification", g.ventana, uintptr(unsafe.Pointer(&pantalla)), 0)
+	llama(user32, "RegisterPowerSettingNotification", g.ventana, uintptr(unsafe.Pointer(&guidPantalla)), 0)
+	// y de ahorro de batería activado o desactivado
+	llama(user32, "RegisterPowerSettingNotification", g.ventana, uintptr(unsafe.Pointer(&guidAhorro)), 0)
 }
 
-// zonaUtil es la pantalla principal sin la barra de tareas. Se deja un punto libre arriba
+var (
+	guidPantalla = guid{0x6fe69556, 0x704a, 0x47a0, [8]byte{0x8f, 0x24, 0xc2, 0x8d, 0x93, 0x6f, 0xda, 0x47}} // GUID_CONSOLE_DISPLAY_STATE
+	guidAhorro   = guid{0xe00958c0, 0xc213, 0x4ace, [8]byte{0xac, 0x77, 0xfe, 0xcc, 0xed, 0x2e, 0xee, 0xa5}} // GUID_POWER_SAVING_STATUS
+)
+
+// zonaUtil es la pantalla del gato sin la barra de tareas. Se deja un punto libre arriba
 // para que Windows no la confunda con un programa a pantalla completa.
-func zonaUtil() rect {
-	var r rect
-	llama(user32, "SystemParametersInfoW", 0x30, 0, uintptr(unsafe.Pointer(&r)), 0)
+func (g *gatito) zonaUtil() rect {
+	r := g.monitor().util
 	r.Arr++
 	return r
+}
+
+// colocaVentana pone la ventana del gato sobre su pantalla, si ha cambiado.
+func (g *gatito) colocaVentana() {
+	if z := g.zonaUtil(); z != g.zona {
+		g.zona = z
+		llama(user32, "SetWindowPos", g.ventana, ^uintptr(0), uintptr(z.Izq), uintptr(z.Arr), uintptr(z.Der-z.Izq), uintptr(z.Aba-z.Arr), swpNoActivate)
+		g.nav.ajustar()
+	}
+}
+
+// irA lleva al gato a otra pantalla; entra andando en el sentido de lado (1 hacia la derecha).
+func (g *gatito) irA(m monitor, lado int) {
+	g.Pantalla = m.nombre
+	g.ajustes.guarda(g.carpeta)
+	g.colocaVentana()
+	g.antes, g.repaso, g.vecinas = "", time.Time{}, ""
+	g.nav.js(fmt.Sprintf("llega(%d)", lado))
 }
 
 func (g *gatito) escala() float64 {
@@ -180,8 +203,15 @@ func (g *gatito) proc(h uintptr, tipo uint32, w, l uintptr) uintptr {
 		return 0
 	case wmPowerBroadcast:
 		if w == 0x8013 && l != 0 { // cambio de un ajuste de energía
-			datos := *(**[6]uint32)(unsafe.Pointer(&l))
-			g.apagada = datos[5]&0xff == 0
+			datos := *(**[6]uint32)(unsafe.Pointer(&l)) // GUID, tamaño y el dato
+			switch datos[0] {
+			case guidPantalla.A:
+				g.apagada = datos[5]&0xff == 0
+			case guidAhorro.A:
+				if g.cargado {
+					g.aplica(0)
+				}
+			}
 		}
 		return 1
 	case wmDestroy:
@@ -224,7 +254,7 @@ func (g *gatito) listo() {
 // aplica manda todos los ajustes al gato. saluda: 0 nadie, 1 el primer gato, 2 el segundo.
 func (g *gatito) aplica(saluda int) {
 	g.nav.js(fmt.Sprintf("configura(Object.assign(%s,{idioma:'%s',saluda:%d,ahorro:%t}))", g.json(), idioma(), saluda, g.Ahorro || ahorroWindows()))
-	g.antes, g.repaso = "", time.Time{}
+	g.antes, g.repaso, g.vecinas, g.repasoLento = "", time.Time{}, "", time.Time{}
 	g.enviaEstado()
 }
 
@@ -248,13 +278,15 @@ func ahorroWindows() bool {
 // paso pregunta al gato qué necesita; él dice cuándo volver a preguntar.
 func (g *gatito) paso() {
 	g.programa(1000) // por si no llega respuesta
-	if z := zonaUtil(); z != g.zona {
-		g.zona = z
-		llama(user32, "SetWindowPos", g.ventana, ^uintptr(0), uintptr(z.Izq), uintptr(z.Arr), uintptr(z.Der-z.Izq), uintptr(z.Aba-z.Arr), swpNoActivate)
-		g.nav.ajustar()
-	}
 	if time.Since(g.repasoLento) > 1500*time.Millisecond {
 		g.repasoLento = time.Now()
+		g.colocaVentana() // pantallas conectadas o desconectadas, barra de tareas movida
+		_, i := g.vecina(-1)
+		_, d := g.vecina(1)
+		if v := fmt.Sprintf("vecinas(%t,%t)", i, d); v != g.vecinas {
+			g.vecinas = v
+			g.nav.js(v)
+		}
 		g.esconde(!g.prueba && (g.apagada || pantallaCompleta()))
 	}
 	if g.oculto {

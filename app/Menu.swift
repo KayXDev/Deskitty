@@ -36,7 +36,15 @@ extension Delegado {
         menu.addItem(i)
     }
 
-    @objc func ven() { js("ven(\(Double(NSEvent.mouseLocation.x - zona().minX)))") }
+    /// Si el ratón está en otra pantalla, el gato se va a esa primero.
+    @objc func ven() {
+        let r = NSEvent.mouseLocation
+        if let p = pantalla(), !NSMouseInRect(r, p.frame, false),
+           let otra = NSScreen.screens.first(where: { NSMouseInRect(r, $0.frame, false) }) {
+            irA(otra, lado: r.x < otra.frame.midX ? 1 : -1)
+        }
+        js("ven(\(Double(r.x - zona().minX)))")
+    }
     @objc func comer() { js("comer()") }
     @objc func pelota() { js("pelota()") }
     @objc func laser() { js("punteroLaser()") }

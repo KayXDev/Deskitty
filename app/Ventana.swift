@@ -70,6 +70,8 @@ extension Delegado {
             case "dormir": dormir()
             case "limpiar": limpiar()
             case "cerrar": cerrar()
+            case "cruza":   // el gato ha salido por un lado de la pantalla
+                if let lado = m["lado"] as? Int, let otra = vecina(lado) { irA(otra, lado: lado) }
             default: break
             }
             return

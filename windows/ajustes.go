@@ -28,6 +28,7 @@ type ajustes struct {
 	Descanso int     `json:"descanso"`
 	Carino   float64 `json:"carino"`
 	Visto    bool    `json:"visto"`
+	Pantalla string  `json:"pantalla"` // dónde estaba el gato, para volver a ella
 }
 
 func leeAjustes(carpeta string) ajustes {

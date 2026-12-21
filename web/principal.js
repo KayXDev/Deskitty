@@ -83,10 +83,12 @@ function cuadro(dt){for(let r=dt;r>1e-6;r-=1/60)avanza(Math.min(r,1/60));cada(()
 // Imágenes por segundo según lo que esté haciendo: fluido al moverse, mínimo al descansar.
 function ritmo(){let f=0;cada(()=>{f=Math.max(f,ritmoGato())});return ahorroOn?Math.min(30,f):f}
 // en reposo: [mientras usas el ratón, con el ratón quieto o en modo ahorro]
-const PAUSADO={duerme:[15,10],tumbado:[30,15],sentado:[30,20],mimos:[30,20],caja:[30,20]};
+const PAUSADO={duerme:[15,10],tumbado:[30,15],sentado:[30,20],mimos:[30,20],caja:[30,20],espera:[30,20]};
 function ritmoGato(){if(resto||angV||reb||Math.abs(sacV)>.05||(pel&&(pel.m||pel.vx||pel.y))||laser>0||(caj&&caj.y>0)||(pla&&!pla.q&&(pla.y||pla.vy)))return 60;
  if(est=='caja'&&t%6.5>3.4&&t%6.5<6.2)return 60;return PAUSADO[est]?PAUSADO[est][ahorroOn||quietoRaton>3?1:0]:60}
-function bucle(a){const dt=Math.min(.15,(a-ult)/1000);ult=a;if(dt>0)cuadro(dt);sigue()}
+// Si algo falla en un cuadro, el bucle sigue: mejor un tropiezo que un gato congelado para siempre
+function bucle(a){const dt=Math.min(.15,(a-ult)/1000);ult=a;try{if(dt>0)cuadro(dt)}catch(e){console.error(e);cada(rescata)}finally{sigue()}}
+function rescata(){sal=null;tras=null;luego=null;tapa=null;enc=null;y=0;vx=vy=0;pon('sentado',2)}
 function sigue(){const f=ritmo();f>=60?requestAnimationFrame(bucle):setTimeout(()=>requestAnimationFrame(bucle),1000/f-9)}
 
 // --- órdenes desde la app ---
@@ -118,7 +120,7 @@ window.descanso=m=>{if(m!=descansoMin){descansoMin=m;descansoT=0}};
 function segundo(si){if(si==gatos.length>1)return;
  if(!si){con(1,()=>{cv.remove();elB.remove();dejaCaja()});gatos.length=1;return}
  const n={...saca()},hermano=(e,tras2)=>{const h=e.cloneNode(false);h.removeAttribute('id');h.className=e.id;tras2.after(h);return h};
- Object.assign(n,{cv:hermano(cv,cv),elB:hermano(elB,elB),foto:document.createElement('canvas'),clave:'',act:null,resto:null,part:[],x:lim(x+(x<ancho()/2?220:-220)*K,60*K,ancho()-60*K),y:0,vx:0,vy:0,vel:0,est:'sentado',t:0,fin:3,luego:null,tras:null,sal:null,enc:null,ras:null,tapa:null,muro:null,vivos:[null,null],seguir:'',bocaT:0,hambre:0,mimo:0,reb:0,rebV:0,color:'',zar:[0,1].map(()=>({x:0,y:0,X:0,Y:0}))});
+ Object.assign(n,{cv:hermano(cv,cv),elB:hermano(elB,elB),foto:document.createElement('canvas'),clave:'',act:null,resto:null,part:[],x:lim(x+(x<ancho()/2?220:-220)*K,60*K,ancho()-60*K),y:0,vx:0,vy:0,vel:0,est:'sentado',t:0,fin:3,luego:null,tras:null,sal:null,enc:null,ras:null,tapa:null,muro:null,vivos:[null,null],seguir:'',sale:0,bocaT:0,hambre:0,mimo:0,reb:0,rebV:0,color:'',zar:[0,1].map(()=>({x:0,y:0,X:0,Y:0}))});
  n.cx=n.cv.getContext('2d');n.elB.style.display='none';gatos[1]=n}
 
 // Todos los ajustes llegan juntos desde la app (ver estado en panel.js).

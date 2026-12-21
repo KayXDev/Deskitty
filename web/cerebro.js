@@ -9,19 +9,20 @@ let tapa=null,reb=0,rebV=0,sacude=0,sacV=0,cuello='',gorro=false,asomos=0;  // l
 let muro=null,vivos=[null,null],elB=document.getElementById('bocadillo'),bocaT=0,pideAlgo='';
 let caj=null,reg=null,movRaton=0,pulsa=false,carino=0,carinoDicho=0,ausente=0;     // caja, regalo, ratón y cariño: comunes a los dos gatos
 let nombre='Gatito',idioma='es',descansoMin=0,descansoT=0;
+let sale=0,vec=[0,0],viajando=0,llegada=null;      // varias pantallas: puede salirse por un lado (sale), qué pantallas hay al lado, viaje en curso
 const TXT={es:{hola:'¡Hola! Soy ',hambre:'Tengo hambre…',rico:'¡Qué rico!',descanso:'Llevas un buen rato. ¡Estírate conmigo!',miau:['¡Miau!','Prrr…','¿Jugamos?','Miau, miau'],vuelve:['¡Has vuelto!','¡Por fin!','¡Miau!'],regalo:'Para ti',nivel:['','¡Me caes bien!','¡Ya somos amigos!','¡Te quiero mucho!','¡Inseparables!']},
  en:{hola:"Hi! I'm ",hambre:"I'm hungry…",rico:'Yummy!',descanso:"You've been at it a while. Stretch with me!",miau:['Meow!','Purr…','Wanna play?','Meow meow'],vuelve:["You're back!",'Finally!','Meow!'],regalo:'For you',nivel:['','I like you!',"We're friends now!",'I love you!','Best friends forever!']}};
 const ancho=()=>innerWidth,alto=()=>innerHeight;
 
 // --- dos gatos: el motor trabaja con uno cada vez; con(i,f) carga el otro, hace f y vuelve ---
-const CAMPOS='P,TX,cab,hoc,orj,version,cv,cx,act,x,y,vx,vy,dir,ang,angV,vel,incl,est,t,fin,obj,fase,mimo,part,resto,tc,ox,oy,ore,par,habla,hambre,seguir,luego,tras,sal,enc,ras,zar,golpe,mirX,mirY,perfil,foto,clave,muro,vivos,bocaT,elB,nombre,cuello,gorro,tapa,reb,rebV,sacude,sacV,asomos,pideAlgo';
+const CAMPOS='P,TX,cab,hoc,orj,version,cv,cx,act,x,y,vx,vy,dir,ang,angV,vel,incl,est,t,fin,obj,fase,mimo,part,resto,tc,ox,oy,ore,par,habla,hambre,seguir,luego,tras,sal,enc,ras,zar,golpe,mirX,mirY,perfil,foto,clave,muro,vivos,bocaT,elB,nombre,cuello,gorro,tapa,reb,rebV,sacude,sacV,asomos,pideAlgo,sale';
 const saca=(0,eval)(`()=>({${CAMPOS}})`),mete=(0,eval)(`o=>{({${CAMPOS}}=o)}`);
 let gatos=[null],cual=0;
 function con(i,f){if(i==cual)return f();if(!gatos[i])return;const antes0=cual;gatos[cual]=saca();mete(gatos[i]);cual=i;try{return f()}finally{gatos[i]=saca();mete(gatos[antes0]);cual=antes0}}
 function cada(f){const n=gatos.length;for(let i=0;i<n;i++)con(i,f)}
 const otro=()=>gatos.length>1?gatos[1-cual]:null,TRANQUILO={sentado:1,tumbado:1,anda:1,lava:1,bosteza:1,mimos:1};
 function pon(e,d){if(act){resto=act.slice();tc=0}est=e;t=0;fin=d??1e9}
-function limites(){return enc?[enc.a+45*K,enc.b-45*K]:[50*K,Math.max(50*K,ancho()-50*K)]}
+function limites(){if(sale)return[-600*K,ancho()+600*K];return enc?[enc.a+45*K,enc.b-45*K]:[50*K,Math.max(50*K,ancho()-50*K)]}
 function ir(modo,o,seg='',al=null){obj=o;seguir=seg;luego=al;pon(modo,modo=='corre'?8:25)}
 
 // --- ventanas: [id,x,y del borde de arriba,ancho,alto], de delante a atrás ---
@@ -41,7 +42,7 @@ function gatoSigue(antes0){const igual=id=>String(antes0.find(v=>v[0]==id))==Str
  if(n){x+=n.wx-enc.wx;y=n.y;enc=n}else{enc=null;if(est!='cogido'&&est!='salta'){vx=0;vy=0;pon('cae')}}}
 function saltar(tx,ty,plat){dir=Math.sign(tx-x)||dir;const dy=ty-y;sal={x0:x,y0:y,x1:tx,y1:ty,plat,h:26*K+Math.abs(dy)*.12,T:.42+Math.hypot(tx-x,dy)/1500};enc=null;vx=0;reb=0;rebV=-2.2;pon('salta');suena('salto')}
 function bajar(hacia){if(!enc)return;const s=Math.sign((hacia??(x+dir))-x)||1;saltar(lim(x+s*az(70,130)*K,50*K,ancho()-50*K),0,null)}
-function pedir(f){if(est=='cogido'||est=='cae'||est=='salta'){tras=f;return}if(est=='caja'){tapa=null;dejaCaja()}if(tapa){tapa=null}if(est=='arriba'){y=0}if(enc){tras=f;bajar()}else f()}
+function pedir(f){if(est=='cogido'||est=='cae'||est=='salta'){tras=f;return}if(est=='caja'){saleDeCaja();tras=f;return}if(tapa){tapa=null}if(est=='arriba'){y=0}if(enc){tras=f;bajar()}else f()}
 function trepar(){const p=de(plats.filter(q=>q!=enc));if(!p)return false;
  const tx=lim(x,p.a+60*K,p.b-60*K),lado=Math.random()<.5?-1:1,desde=lim(tx+lado*az(50,90)*K,50*K,ancho()-50*K);
  const salto=()=>{const q=plats.find(z=>z.id==p.id&&tx>z.a&&tx<z.b);if(q)saltar(tx,q.y,q);else pon('sentado',3)};
@@ -94,6 +95,22 @@ const BORDE=34;
 function alaCaja(){if(!caj||caj.g!=null||caj.y>0)return false;const s=Math.sign(caj.x-x)||1;caj.g=cual;
  ir('corre',lim(caj.x-s*105*K,50*K,ancho()-50*K),'',()=>{if(!caj){pon('sentado',2);return}dir=Math.sign(caj.x-x)||1;pon('acecha',.6);luego=()=>{if(!caj){pon('sentado',2);return}caj.s=9;saltar(caj.x,0,null);tras=()=>{tapa={tipo:'abajo',y:BORDE*K};pon('caja',az(9,16));suena('caja')}}});return true}
 function dejaCaja(){if(caj&&caj.g==cual){caj.g=null;caj.s=Math.min(caj.s,.4);caj.l=Math.min(caj.l,40)}}
+function saleDeCaja(){tapa=null;dejaCaja();const s=x<ancho()/2?1:-1;saltar(lim(x+s*130*K,50*K,ancho()-50*K),0,null)}
+
+// --- varias pantallas: sale andando por un lado y la app lo pasa a la pantalla de al lado ---
+window.vecinas=(i,d)=>{vec=[i?1:0,d?1:0]};
+function viaja(s){if(enc||tapa||!vec[s>0?1:0])return false;const fuera=s>0?ancho()+90*K:-90*K,o=otro();
+ const sigue=(modo,aviso)=>{sale=s;ir(Math.abs(fuera-x)>300*K?'corre':modo,fuera,'',()=>{sale=s;if(aviso&&!viajando&&vec[s>0?1:0]){viajando=4;avisaApp({accion:'cruza',lado:s})}pon('espera',4.5)});fin=60};
+ sigue('anda',true);
+ if(o&&TRANQUILO[o.est]&&!o.enc&&!o.tapa)con(1-cual,()=>sigue('corre',true));   // el otro va detrás
+ return true}
+// La app ya ha movido la ventana a la otra pantalla. s: hacia dónde iba (1 derecha, -1 izquierda).
+// Se espera un momento a que la página tenga el tamaño nuevo y entran por el lado contrario.
+window.llega=s=>{viajando=0;pel=null;com=null;caj=null;reg=null;laser=0;pla=null;llegada={s:s<0?-1:1,t:.25};
+ cada(()=>{sal=null;tras=null;luego=null;tapa=null;enc=null;ras=null;seguir='';y=0;vx=vy=vel=0;x=-1e4;sale=1;pon('espera',1e9)})};
+function entra(){const s=llegada.s,A=ancho();llegada=null;
+ cada(()=>{const k=cual?230:0;x=s>0?-(70+k)*K:A+(70+k)*K;dir=s;ang=s>0?0:Math.PI;angV=0;sale=s;resto=null;
+  if(est=='espera')ir(cual?'corre':'anda',s>0?az(150,330)*K:A-az(150,330)*K)})}
 
 // --- los dos juntos: se saludan, se persiguen o duermen la siesta ---
 function juntos(){const o=otro();if(!o||enc||o.enc||o.tapa||tapa)return false;const s=Math.sign(o.x-x)||1,q=Math.random();
@@ -105,7 +122,8 @@ function juntos(){const o=otro();if(!o||enc||o.enc||o.tapa||tapa)return false;co
 function elegir(){if(tapa&&est!='caja'){salirDeDetras();return}
 const r=Math.random(),h=new Date().getHours(),noche=h>=23||h<7,[a,b]=limites();seguir='';luego=null;
  if(est=='acecha'){pon('sentado',3);return}
- if(est=='caja'){tapa=null;dejaCaja();const s=x<ancho()/2?1:-1;saltar(lim(x+s*130*K,50*K,ancho()-50*K),0,null);return}
+ if(est=='espera'){const s=x<ancho()/2?1:-1;sale=s;ir('anda',s>0?az(90,220)*K:ancho()-az(90,220)*K);return}   // nadie lo ha llevado a la otra pantalla: vuelve
+ if(est=='caja'){saleDeCaja();return}
  if(est=='duerme'){pon('estira',1.7);return}
  if(com&&(com.g??cual)==cual){irAComer();return}
  if(laser>0){cazar('laser');return}
@@ -115,6 +133,9 @@ const r=Math.random(),h=new Date().getHours(),noche=h>=23||h<7,[a,b]=limites();s
  if(pel&&r<.65){if(enc)pedir(()=>cazar('pelota'));else cazar('pelota');return}
  if(caj&&caj.g==null&&r<.22&&!enc&&alaCaja())return;
  if(r>.6&&Math.random()<.75&&juntos())return;
+ const lr=M.x<0?-1:M.x>ancho()?1:0;   // el ratón está en otra pantalla, al lado
+ if(lr&&quietoRaton<30&&Math.random()<.3&&viaja(lr))return;
+ if((vec[0]||vec[1])&&Math.random()<.025&&viaja(vec[0]&&vec[1]?(x<ancho()/2?-1:1):vec[1]?1:-1))return;
  if(hambre>5400&&r<.2){hambre=3600;dice(TXT[idioma].hambre);pon('sentado',4);return}
  const cerca=!enc&&M.y>=0&&M.y<300&&Math.abs(M.x-x)>90&&quietoRaton<3,q=Math.random();
  if(cerca&&q<.35){cazar('raton');return}
@@ -138,7 +159,7 @@ function encima(){if(tapa&&(tapa.tipo=='lado'?(M.x-tapa.e)*tapa.d>0:M.y<tapa.y))
  const u=(M.x-x)/K*dir,w=(M.y-y)/K;return u>=b[0]&&u<=b[0]+b[2]&&w>=b[1]&&w<=b[1]+b[3]}
 const enPelota=()=>pel&&Math.hypot(M.x-pel.x,M.y-pel.y-11*K)<19*K;
 
-function llegar(){const s=seguir,f=luego;luego=null;vx=vel=0;
+function llegar(){const s=seguir,f=luego;luego=null;vx=vel=0;sale=0;
  if(s=='comida'&&com){dir=Math.sign(com.x-x)||1;pon('come',4.5)}
  else if((s=='pelota'&&pel)||s=='laser'){golpe=false;pon('zarpa',.42)}
  else if(f&&t<=fin)f();
@@ -160,6 +181,8 @@ function avanza(dt){const A=ancho(),mov=movRaton=Math.hypot(M.x-pmx,M.y-pmy);
   if(caj.g==null)caj.s=Math.max(0,caj.s-dt);if((caj.l-=dt)<=0&&caj.g==null)caj=null}
  if(reg&&(reg.l-=dt)<=0)reg=null;
  if(laser>0)laser-=dt;
+ if(viajando>0)viajando=Math.max(0,viajando-dt);
+ if(llegada&&(llegada.t-=dt)<=0)entra();
  if(descansoMin&&(descansoT+=dt)>descansoMin*60){descansoT=0;pedir(()=>{pon('estira',1.7);dice(TXT[idioma].descanso,9);suena('miau')})}
  pmx=M.x;pmy=M.y;antes=M.b}
 const FLOTA={cogido:1,cae:1,salta:1,arriba:1,caja:1};
@@ -184,7 +207,7 @@ function avanzaGato(dt,A){const s=encima(),mov=movRaton,est0=est;t+=dt;tc+=dt;ha
   if(!p){tapa=null;vx=vy=0;pon('cae')}else{tapa.y=p.y;const k=sua((t-.6)/.7)*(1-sua((t-2.2)/.4))+sua((t-3)/.5);y=p.y-mez(150,80,k)*K+sua((t-4.2)/.8)*80*K;if(t>fin){tapa=null;enc=p;y=p.y;rebV=1.5;pon('sentado',az(3,6))}}
  }else if(est=='asoma'){const q=tapa;if(!q){pon('sentado',2)}else{
    const k=sua(t/.55)*(1-sua((t-2.5)/.45));x=q.e+q.d*mez(112,33,k)*K;if(t>fin){if(--asomos>0)pon('asoma',az(2.9,3.6));else{salirDeDetras();suena('prrp')}}}
- }else if(est=='caja'){if(!caj){tapa=null;pon('sentado',2)}else{x+=(caj.x-dir*8*K-x)*(1-Math.exp(-dt*12));const c=(t%6.5)/6.5,k=sua((c-.55)/.07)*(1-sua((c-.85)/.07));y=-(16+k*74)*K;tapa.y=BORDE*K;if(t>fin&&k==0)elegir()}
+ }else if(est=='caja'){if(!caj||!tapa){tapa=null;dejaCaja();pon('sentado',2)}else{x+=(caj.x-dir*8*K-x)*(1-Math.exp(-dt*12));const c=(t%6.5)/6.5,k=sua((c-.55)/.07)*(1-sua((c-.85)/.07));y=-(16+k*74)*K;tapa.y=BORDE*K;if(t>fin&&k==0)elegir()}
  }else{
   if(s&&!M.b&&mov>.5){mimo=Math.min(1.6,mimo+dt*1.6);if(est=='mimos')quiere(dt*.35)}else mimo=Math.max(0,mimo-dt*.45);
   if(mimo>.6&&est!='mimos'&&est!='come'&&laser<=0){luego=null;pon('mimos')}
@@ -208,7 +231,8 @@ function avanzaGato(dt,A){const s=encima(),mov=movRaton,est0=est;t+=dt;tc+=dt;ha
  if(tapa&&tapa.tipo=='lado'&&(tapa.e-x)*tapa.d>128*K)tapa=null;
  if(est0=='caja'&&est!='caja'){tapa=null;dejaCaja()}
  if(tapa&&tapa.tipo=='abajo'&&!FLOTA[est])tapa=null;
- x=lim(x,50*K,Math.max(50*K,A-50*K));
+ if(sale&&est!='anda'&&est!='corre'&&est!='espera')sale=0;
+ if(!sale)x=lim(x,50*K,Math.max(50*K,A-50*K));
  giraCuerpo(dt);
  if(est=='mimos'&&Math.random()<dt*2)corazon();
  if(est=='duerme'&&t>1&&(t%1.7)<dt)part.push({k:'z',x:58,y:-48,l:2.6,m:2.6,g:0});
@@ -220,7 +244,8 @@ function avanzaGato(dt,A){const s=encima(),mov=movRaton,est0=est;t+=dt;tc+=dt;ha
 function giraCuerpo(dt){const m=dir>0?0:Math.PI;if(ang==m&&!angV)return;const k=est=='corre'||est=='salta'?190:95;
  angV+=((m-ang)*k-angV*2*Math.sqrt(k)*.92)*dt;ang+=angV*dt;
  if(ang<0||ang>Math.PI){ang=lim(ang,0,Math.PI);angV=0}if(Math.abs(m-ang)<.015&&Math.abs(angV)<.4){ang=m;angV=0}}
-function aterriza(){const f=tras;tras=null;if(f)f();else pon('tumbado',.7)}
+// Primero deja de saltar o caer: si lo pendiente vuelve a llamar a pedir(), ya no se queda a medias
+function aterriza(){const f=tras;tras=null;pon('tumbado',.7);if(f)f()}
 function corazon(){part.push({k:'c',x:az(-12,30),y:est=='come'?-70:est=='duerme'||est=='tumbado'?-76:-112,l:1.7,m:1.7,g:az(-.3,.3)})}
 function mueveP(dt,A){const p=pel,R=11*K;
  if(p.m){if(M.b){const a=1-Math.exp(-dt*25),ax=p.x,ay=p.y;p.x+=(M.x-p.x)*a;p.y=Math.max(0,p.y+(M.y-R-p.y)*a);p.vx=mez(p.vx,(p.x-ax)/dt,.3);p.vy=mez(p.vy,(p.y-ay)/dt,.3)}else{p.m=false;p.vx=lim(p.vx,-1500,1500);p.vy=lim(p.vy,-1500,1500)}p.l=90}
