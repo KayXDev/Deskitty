@@ -79,6 +79,19 @@ func (g *gatito) accion(a string) {
 	case "listo":
 		g.enviaEstado()
 	case "ven":
+		// si el ratón está en otra pantalla, el gato se va a esa primero
+		if p := cursor(); !dentro(p, g.monitor().total) {
+			for _, m := range monitores() {
+				if dentro(p, m.total) {
+					lado := 1
+					if p.X > (m.total.Izq+m.total.Der)/2 {
+						lado = -1
+					}
+					g.irA(m, lado)
+					break
+				}
+			}
+		}
 		x, _ := g.ratonEnGato()
 		g.nav.js(fmt.Sprintf("ven(%.1f)", x))
 	case "comer", "pelota", "caja", "rascar", "esconder", "limpiar":
@@ -102,8 +115,15 @@ func (g *gatito) delPanel(texto string) {
 	var m struct {
 		Accion, Ajuste string
 		Valor          json.RawMessage
+		Lado           int
 	}
 	if json.Unmarshal([]byte(texto), &m) != nil {
+		return
+	}
+	if m.Accion == "cruza" { // el gato ha salido por un lado de la pantalla
+		if otra, ok := g.vecina(m.Lado); ok {
+			g.irA(otra, m.Lado)
+		}
 		return
 	}
 	if m.Accion != "" {

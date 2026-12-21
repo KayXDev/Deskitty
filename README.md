@@ -6,6 +6,7 @@
 ## What it does
 
 - **Lives on your screen.** It walks above the Dock or the taskbar, sits, grooms, yawns, stretches and naps.
+- **Travels between screens.** With more than one display, it walks off the edge of one and comes in on the next. **Come here** brings it to the screen where your pointer is, and it remembers where it was.
 - **Climbs your windows.** It jumps onto them and walks along the top edge. Move the window and the cat goes with it; close it and the cat falls.
 - **Hides behind them.** It slips behind a window and peeks out, from the side or over the top.
 - **Scratches them, too.** Claws out, chips flying. Scratches build up and follow the window until you clear them.

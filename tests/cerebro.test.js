@@ -50,3 +50,11 @@ test('pedirle algo dentro de la caja lo saca de un salto',()=>{const r=gato();
  r('configura({color:"naranja",nombre:"A",dos:true,color2:"gris",nombre2:"B",talla:.85,ventanas:true,planta:true,descanso:0,idioma:"es"});caj={x:600,y:0,vy:0,l:120,g:null,s:0};con(1,()=>{pon("sentado",99);alaCaja()})');
  r('for(let i=0;i<60*25&&con(1,()=>est)!="caja";i++)avanza(1/60)');assert.equal(r('con(1,()=>est)'),'caja');
  r('y=400;vy=0;pon("cae");esconder();corre_(4)');assert.ok(r('con(1,()=>est!="caja"||!!tapa)'),'sin caja a medias')});
+test('se va a la pantalla de al lado y entra por el otro borde',()=>{const r=gato();
+ r('var av=[];avisaApp=m=>av.push(m);vecinas(false,true);x=1000;pon("sentado",99)');assert.ok(r('viaja(1)'));
+ r('for(let i=0;i<60*30&&!av.length;i++)avanza(1/60)');assert.equal(r('JSON.stringify(av)'),'{"accion":"cruza","lado":1}'.replace(/^/,'[').replace(/$/,']'));assert.ok(r('x>1200'),'ha salido');
+ r('llega(1);corre_(.5)');assert.ok(r('x<0||(est=="anda"&&x<400)'),'entra por la izquierda');
+ r('corre_(25)');assert.ok(r('x>=50*K&&x<=1200-50*K&&!sale'),'acaba dentro');
+ // si la app no lo mueve, vuelve
+ r('av=[];viajando=0;x=1000;pon("sentado",99);viaja(1);corre_(40)');assert.ok(r('x>=50*K&&x<=1200-50*K'),'vuelve si no pasa nada');
+ r('vecinas(false,false)');assert.equal(r('viaja(1)'),false)});

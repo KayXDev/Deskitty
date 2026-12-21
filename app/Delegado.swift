@@ -18,15 +18,49 @@ final class Delegado: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSM
     var pantallaApagada = false
     var proximoRepaso = Date.distantPast
     var ventanasAntes = ""
+    var vecinasAntes = ""
     let ajustes = UserDefaults.standard
     let prueba = CommandLine.arguments.contains("--autoprueba")
     let espanol = (Locale.preferredLanguages.first ?? "en").hasPrefix("es")
 
     func T(_ es: String, _ en: String) -> String { return espanol ? es : en }
 
-    /// Zona útil de la pantalla principal: sin la barra de menús ni el Dock.
+    // MARK: - Pantallas: el gato vive en una y puede pasar andando a la de al lado
+
+    func numero(_ p: NSScreen) -> Int {
+        return (p.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.intValue ?? 0
+    }
+
+    /// La pantalla del gato: la última en la que estuvo, o la principal si ya no está conectada.
+    func pantalla() -> NSScreen? {
+        let n = ajustes.integer(forKey: "pantalla")
+        return NSScreen.screens.first { numero($0) == n } ?? NSScreen.screens.first
+    }
+
+    /// Zona útil de la pantalla del gato: sin la barra de menús ni el Dock.
     func zona() -> NSRect {
-        return NSScreen.screens.first?.visibleFrame ?? NSRect(x: 0, y: 0, width: 800, height: 600)
+        return pantalla()?.visibleFrame ?? NSRect(x: 0, y: 0, width: 800, height: 600)
+    }
+
+    /// La pantalla pegada a la izquierda (-1) o a la derecha (1), si la hay.
+    func vecina(_ lado: Int) -> NSScreen? {
+        guard let p = pantalla(), lado == 1 || lado == -1 else { return nil }
+        let f = p.frame
+        return NSScreen.screens.first { o in
+            let g = o.frame
+            let pegada = lado > 0 ? abs(g.minX - f.maxX) < 2 : abs(f.minX - g.maxX) < 2
+            return o != p && pegada && g.minY < f.maxY && g.maxY > f.minY
+        }
+    }
+
+    /// Lleva al gato a otra pantalla; entra andando en el sentido de lado (1 hacia la derecha).
+    func irA(_ p: NSScreen, lado: Int) {
+        ajustes.set(numero(p), forKey: "pantalla")
+        panel.setFrame(zona(), display: true)
+        ventanasAntes = ""
+        vecinasAntes = ""
+        proximoRepaso = .distantPast
+        js("llega(\(lado))")
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -110,6 +144,7 @@ final class Delegado: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSM
         let ahorro = ajustes.bool(forKey: "ahorro") || ProcessInfo.processInfo.isLowPowerModeEnabled
         js("configura(\(estado(["saluda": saluda, "ahorro": ahorro])))")
         ventanasAntes = ""
+        vecinasAntes = ""
         proximoRepaso = .distantPast
         enviarEstado()
     }
@@ -149,6 +184,11 @@ final class Delegado: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSM
         }
         let marco = zona()
         if panel.frame != marco { panel.setFrame(marco, display: true) }
+        let v = "\(vecina(-1) != nil),\(vecina(1) != nil)"
+        if v != vecinasAntes {
+            vecinasAntes = v
+            js("vecinas(\(v))")
+        }
         let raton = NSEvent.mouseLocation
         let pulsado = (NSEvent.pressedMouseButtons & 1) == 1
         let mx = Double(raton.x - marco.minX), my = Double(raton.y - marco.minY)
