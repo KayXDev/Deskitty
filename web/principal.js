@@ -5,7 +5,7 @@ function juguetes(){kJ=K;const d=window.devicePixelRatio||1;
  {const n=24*K;elP.width=elP.height=Math.ceil(n*d);elP.style.width=elP.style.height=n+'px';const c=elP.getContext('2d');c.scale(elP.width/24,elP.height/24);c.translate(12,12);
   c.fillStyle='#3f86d6';c.beginPath();c.arc(0,0,11,0,7);c.fill();c.save();c.clip();c.lineWidth=1.1;
   for(let j=0;j<3;j++){c.rotate(1.05);c.strokeStyle=['#8fc0f5','#2a67ad','#6aa9ea'][j];for(let i=-3;i<=3;i++){c.beginPath();c.ellipse(i*3.2,0,3,13,.35,0,7);c.stroke()}}c.restore()}
- dibujaPlanta(d);dibujaCaja(d);dibujaRegalo(d);qC=-1}
+ dibujaPlanta(d);dibujaCaja(d);dibujaRegalo(d);dibujaJuguetes(d);qC=-1}
 function dibujaPlanta(d){elT.width=Math.ceil(34*K*d);elT.height=Math.ceil(52*K*d);elT.style.width=34*K+'px';elT.style.height=52*K+'px';
  const c=elT.getContext('2d');c.scale(elT.width/34,elT.height/52);c.lineCap='round';
  const brazo=(w,q,f)=>{c.strokeStyle=q;c.lineWidth=w;c.beginPath();f();c.stroke()};
@@ -75,15 +75,18 @@ function extras(dt){if(kJ!=K)juguetes();
  ver(elC,com);if(com){cuenco();en(elC,com.x-26*K,0)}
  ver(elL,laser>0);if(laser>0)en(elL,M.x-9,M.y-9);
  for(const i of[0,1]){ver(elK[i],caj);if(caj)en(elK[i],caj.x-68*K,caj.y)}elK[1].style.zIndex=caj&&caj.s>0?3:0;
+ pintaJuguetes();
  ver(elR,reg);if(reg)en(elR,reg.x-12*K,0)}
 function extrasGato(dt){marcas();
- if(bocaT>0){bocaT-=dt;const w=elB.offsetWidth,h=(est=='duerme'||est=='tumbado'?88:140)*K;en(elB,lim(x+dir*14*K-w/2,6,Math.max(6,ancho()-w-6)),Math.min(y+h,alto()-60));if(bocaT<=0)ver(elB,false)}}
-function dice(s,seg=3.2){elB.textContent=s;bocaT=seg;habla=.8;ver(elB,true)}
-function cuadro(dt){for(let r=dt;r>1e-6;r-=1/60)avanza(Math.min(r,1/60));cada(()=>{pinta(dt);extrasGato(dt)});extras(dt);cuadros++}
+ if(bocaT>0){bocaT-=dt;const w=elB.offsetWidth,h=(est=='duerme'||est=='tumbado'||est=='panza'?88:est=='pan'?112:140)*K;en(elB,lim(x+dir*14*K-w/2,6,Math.max(6,ancho()-w-6)),Math.min(y+h,alto()-60));if(bocaT<=0)ver(elB,false)}}
+// fuerte: un recordatorio. Se queda hasta que pulses al gato y nada más lo tapa.
+function dice(s,seg=3.2,fuerte=false){if(avisando&&!fuerte&&cual==0)return;elB.classList.toggle('aviso',fuerte);elB.textContent=s;bocaT=seg;habla=.8;ver(elB,true)}
+// Cada gato se repinta a su propio ritmo: si uno duerme mientras el otro corre, no se redibujan los dos a tope.
+function cuadro(dt){for(let r=dt;r>1e-6;r-=1/60)avanza(Math.min(r,1/60));cada(()=>{turno+=dt;if(turno>.97/ritmoGato()){const d=turno;turno=0;pinta(d);extrasGato(d)}});extras(dt);cuadros++}
 // Imágenes por segundo según lo que esté haciendo: fluido al moverse, mínimo al descansar.
-function ritmo(){let f=0;cada(()=>{f=Math.max(f,ritmoGato())});return ahorroOn?Math.min(30,f):f}
+function ritmo(){let f=plu||mar?60:0;cada(()=>{f=Math.max(f,ritmoGato())});return ahorroOn?Math.min(30,f):f}
 // en reposo: [mientras usas el ratón, con el ratón quieto o en modo ahorro]
-const PAUSADO={duerme:[15,10],tumbado:[30,15],sentado:[30,20],mimos:[30,20],caja:[30,20],espera:[30,20]};
+const PAUSADO={duerme:[15,10],tumbado:[30,15],sentado:[30,20],mimos:[30,20],caja:[30,20],espera:[30,20],lava:[30,24],come:[30,24],bosteza:[30,24],pan:[30,15],pie:[30,24],amasa:[30,24],panza:[30,24]};
 function ritmoGato(){if(resto||angV||reb||Math.abs(sacV)>.05||(pel&&(pel.m||pel.vx||pel.y))||laser>0||(caj&&caj.y>0)||(pla&&!pla.q&&(pla.y||pla.vy)))return 60;
  if(est=='caja'&&t%6.5>3.4&&t%6.5<6.2)return 60;return PAUSADO[est]?PAUSADO[est][ahorroOn||quietoRaton>3?1:0]:60}
 // Si algo falla en un cuadro, el bucle sigue: mejor un tropiezo que un gato congelado para siempre
@@ -93,8 +96,9 @@ function sigue(){const f=ritmo();f>=60?requestAnimationFrame(bucle):setTimeout((
 
 // --- órdenes desde la app ---
 // Devuelve: captura el clic (10000) + está sobre una ventana (1000) + milisegundos hasta el próximo aviso
-window.raton=(a,b,p)=>{M.x=a;M.y=b;M.b=p;if(!window.manual&&performance.now()-ult>500){ult=performance.now();cuadro(1/30)}
- let cap=(pel&&pel.m)||((!p||!antes)&&enPelota()),ms=(pel&&pel.m)||laser>0?16:100,sobre=false;
+// q: segundos sin tocar el teclado ni el ratón, si la app lo sabe.
+window.raton=(a,b,p,q)=>{M.x=a;M.y=b;M.b=p;inactivoApp=q??null;if(!window.manual&&performance.now()-ult>500){ult=performance.now();cuadro(1/30)}
+ let cap=(pel&&pel.m)||((!p||!antes)&&enPelota()),ms=(pel&&pel.m)||laser>0||plu?16:100,sobre=false;
  if(pel&&Math.hypot(a-pel.x,b-pel.y)<160*K)ms=Math.min(ms,33);let duermen=ms==100;
  cada(()=>{if(est=='cogido'){cap=true;ms=16}else if((!p||!antes)&&encima())cap=true;
   if(Math.abs(a-x)<220*K&&Math.abs(b-y-50*K)<220*K)ms=Math.min(ms,33);if(enc||(tapa&&tapa.id)||est=='rasca')sobre=true;if(est!='duerme')duermen=false});
@@ -120,14 +124,15 @@ window.descanso=m=>{if(m!=descansoMin){descansoMin=m;descansoT=0}};
 function segundo(si){if(si==gatos.length>1)return;
  if(!si){con(1,()=>{cv.remove();elB.remove();dejaCaja()});gatos.length=1;return}
  const n={...saca()},hermano=(e,tras2)=>{const h=e.cloneNode(false);h.removeAttribute('id');h.className=e.id;tras2.after(h);return h};
- Object.assign(n,{cv:hermano(cv,cv),elB:hermano(elB,elB),foto:document.createElement('canvas'),clave:'',act:null,resto:null,part:[],x:lim(x+(x<ancho()/2?220:-220)*K,60*K,ancho()-60*K),y:0,vx:0,vy:0,vel:0,est:'sentado',t:0,fin:3,luego:null,tras:null,sal:null,enc:null,ras:null,tapa:null,muro:null,vivos:[null,null],seguir:'',sale:0,bocaT:0,hambre:0,mimo:0,reb:0,rebV:0,color:'',zar:[0,1].map(()=>({x:0,y:0,X:0,Y:0}))});
+ Object.assign(n,{cv:hermano(cv,cv),elB:hermano(elB,elB),foto:document.createElement('canvas'),clave:'',act:null,resto:null,part:[],x:lim(x+(x<ancho()/2?220:-220)*K,60*K,ancho()-60*K),y:0,vx:0,vy:0,vel:0,est:'sentado',t:0,fin:3,luego:null,tras:null,sal:null,enc:null,ras:null,tapa:null,muro:null,vivos:[null,null],seguir:'',sale:0,bocaT:0,nec:vida.g[1],loco:0,pedidoT:1e9,mimo:0,reb:0,rebV:0,color:'',zar:[0,1].map(()=>({x:0,y:0,X:0,Y:0}))});
  n.cx=n.cv.getContext('2d');n.elB.style.display='none';gatos[1]=n}
 
 // Todos los ajustes llegan juntos desde la app (ver estado en panel.js).
-let puesto={};
-window.configura=s=>{idioma=TXT[s.idioma]?s.idioma:'en';if(s.talla!=K)tamano(s.talla);
- segundo(!!s.dos);
- const viste=(c,n,cu,g,k)=>{if(puesto[k]!=c||!TX.cuerpo||P!=PIEL[c]){puesto[k]=c;color(c)}nombre=n;cuello=cu=='nada'?'':cu||'';gorro=!!g};
+let puesto={},ultimaConf=null;
+window.configura=s=>{ultimaConf=s;mas=leeMas(s.mas);fuerza=lim(mas.volumen,0,1);idioma=TXT[s.idioma]?s.idioma:'en';if(s.talla!=K)tamano(s.talla);
+ segundo(!!s.dos);if(!cargada)cargaVida(s.vida);
+ const viste=(c,n,cu,g,k)=>{if(puesto[k]!=c||!TX.cuerpo||P!=PIEL[c]){puesto[k]=c;color(c)}nombre=n;cuello=cu=='nada'?'':cu||'';caracter=mas.caracter[cual];gafas=mas.gafas[cual];iris=mas.ojos[cual];
+  sombrero=mas.sombrero[cual]??(g?'navidad':'nada');if(sombrero=='nada'&&mas.epoca)sombrero=deEpoca()};
  viste(s.color,s.nombre,s.cuello,s.gorro,'c1');if(s.dos)con(1,()=>viste(s.color2,s.nombre2,s.cuello2,s.gorro2,'c2'));
  subirVentanas(s.ventanas);if(plantaOn!=s.planta||!pla)planta(s.planta);descanso(s.descanso);ahorro(s.ahorro);sonidos(s.sonido);
  if(!puesto.carino){puesto.carino=1;carino=carinoDicho=+s.carino||0}

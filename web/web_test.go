@@ -6,7 +6,7 @@ import (
 )
 
 func TestPagina(t *testing.T) {
-	scripts := map[string]int{"gato": 6, "panel": 6}
+	scripts := map[string]int{"gato": 9, "panel": 8}
 	for nombre, funcion := range map[string]string{"gato": "window.configura=", "panel": "window.estado="} {
 		p := Pagina(nombre)
 		if strings.Contains(p, "src=") || strings.Contains(p, "href=") {

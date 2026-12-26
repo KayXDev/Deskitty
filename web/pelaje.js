@@ -11,7 +11,11 @@ const PIEL={
  blanco:{sm:'#6a5546',a:['#f7f2ea','#fffdf9','#ebe3d7','#ffffff'],b:['#e2d3be','#d9c8b0','#eadfce'],p:['#ffffff','#faf6f0','#ffffff'],o:['#d9cfc1','#cfc4b4','#e2d9cc'],s:['#ddd3c5','#d3c8b8'],oreja:'#f3bdbb',nariz:'#e8959b',ojo:['#a9dcf5','#3f86c0'],l:'#5b4a42'},
  siames:{tipo:'siames',sm:'#3a2418',a:['#efe2cf','#f7eddd','#e4d3bc','#faf3e7'],b:['#e0cdb4','#d8c3a8','#e8d8c2'],p:['#f9f1e4','#f1e5d3','#fdf8ef'],o:['#d3bfa5','#c8b298','#dccab2'],s:['#dcc9b0','#d2bda2'],m:['#4b3427','#5a4032','#3e2a1f','#664a3a'],oreja:'#a9807a',nariz:'#8a5a58',ojo:['#8fd0ff','#2f74c9'],l:'#241711'},
  tricolor:{tipo:'tricolor',sm:'#4a2a1a',a:['#fffaf3','#f7efe4','#ffffff','#f1e7d9'],b:['#3a3136','#2c252a','#463c42'],p:['#fffdf9','#f5eee4','#ffffff'],o:['#e6dccd','#dccfbe','#efe6d9'],s:['#ece2d4','#e2d6c6'],m:['#e8913a','#f2a24b','#d97f2c','#f6b05c'],oreja:'#f0b7ad',nariz:'#e58f90',ojo:['#c9dc72','#7a9a3a'],l:'#3a2a22'},
- atigrado:{tipo:'atigrado',sm:'#2a1c12',a:['#a78e6f','#b59c7c','#988062','#c2aa8a'],b:['#43352a','#362a21','#524135'],p:['#f3e9da','#e9dcc8','#fbf4e9'],o:['#836d53','#776249','#8f785c'],s:['#927a5d','#877053'],oreja:'#d9a596',nariz:'#c47a6c',ojo:['#cfe07a','#6f9440'],l:'#241a13'}};
+ atigrado:{tipo:'atigrado',sm:'#2a1c12',a:['#a78e6f','#b59c7c','#988062','#c2aa8a'],b:['#43352a','#362a21','#524135'],p:['#f3e9da','#e9dcc8','#fbf4e9'],o:['#836d53','#776249','#8f785c'],s:['#927a5d','#877053'],oreja:'#d9a596',nariz:'#c47a6c',ojo:['#cfe07a','#6f9440'],l:'#241a13'},
+ crema:{sm:'#6b452c',a:['#f3d6ab','#f9e2bf','#e9c795','#fdecd0'],b:['#dcb07a','#d2a46c','#e6bd8a'],p:['#fffdf8','#f8f1e6','#ffffff'],o:['#d9b88c','#cfac7e','#e2c39a'],s:['#e2c294','#d8b688'],oreja:'#f3bcae',nariz:'#e59a93',ojo:['#f0c66a','#b5752a'],l:'#54382a'},
+ plata:{tipo:'atigrado',sm:'#1f232b',a:['#b9bfc8','#c8cdd5','#a9b0ba','#d7dbe1'],b:['#3f4550','#333843','#4d5461'],p:['#fcfdfe','#eceff3','#ffffff'],o:['#8f97a3','#838b98','#9ba3ae'],s:['#9da5b0','#929aa6'],oreja:'#e6b6b2',nariz:'#cf8580',ojo:['#b9e27c','#4f8f43'],l:'#1e222a'},
+ carey:{tipo:'tricolor',sm:'#120b08',a:['#3b2c28','#46342e','#302320','#523d35'],b:['#2a1f1e','#221918','#33272a'],p:['#c9773a','#b8682e','#d98a4c'],o:['#2c211f','#251b1a','#352825'],s:['#4a352c','#3f2d26'],m:['#c96f2c','#d9823c','#b86024','#e29550'],oreja:'#a87a70',nariz:'#5d3c38',ojo:['#f3cf5c','#b7791f'],l:'#120c0a'},
+ pantera:{sm:'#040308',a:['#26232d','#312d39','#1f1c25','#3c3745'],b:['#1b1922','#17151d','#211f29'],p:['#2f2b37','#27242e','#3a3543'],o:['#1d1a23','#18161d','#24212b'],s:['#201d27','#1b1922'],oreja:'#5e4a54',nariz:'#2f2830',ojo:['#ffe45c','#c98f12'],l:'#0a080d'}};
 let P,K=.85,cab,hoc,orj,TX={},version=0,versiones=0;
 
 // ---- pelo sobre tubos flexibles (cuerpo, cola, patas) ----
@@ -97,10 +101,10 @@ function horneaCabeza(hocico){const[e,c]=lienzo(100,80);
  c.globalAlpha=.85;c.strokeStyle=P.l=='#121016'?'#e8e4ea':'#ffffff';c.lineWidth=.42;
  for(const s of[-1,1])for(const[y,yy,x]of[[8,4,36],[9.3,9,38],[10.4,14.5,35]]){c.beginPath();c.moveTo(s*7,y);c.quadraticCurveTo(s*21,y-2.5,s*x,yy);c.stroke()}
  return e}
-function ojo(c,x,lid,feliz,px,py){c.save();c.translate(x,-1.6);const s=Math.sign(x);
+function ojo(c,x,lid,feliz,px,py){const color=colorOjo(x);c.save();c.translate(x,-1.6);const s=Math.sign(x);
  if(lid>.8){c.strokeStyle=P.l;c.lineWidth=1.15;c.lineCap='round';c.beginPath();const k=feliz>.5?-3.4:2.6,y=feliz>.5?1.4:.2;c.moveTo(-4.4,y);c.quadraticCurveTo(0,y+k,4.4,y);c.stroke();c.restore();return}
  const forma=()=>{c.beginPath();c.moveTo(-5.3*s,1.6);c.bezierCurveTo(-4*s,-5.4,3.4*s,-6,5.6*s,-1.8);c.bezierCurveTo(4.6*s,4.4,-2.6*s,5.2,-5.3*s,1.6);c.closePath()};
- c.save();forma();c.clip();const g=c.createRadialGradient(0,.8,.5,0,0,6);g.addColorStop(0,P.ojo[0]);g.addColorStop(.6,P.ojo[0]);g.addColorStop(1,P.ojo[1]);c.fillStyle=g;c.fillRect(-7,-7,14,14);
+ c.save();forma();c.clip();const g=c.createRadialGradient(0,.8,.5,0,0,6);g.addColorStop(0,color[0]);g.addColorStop(.6,color[0]);g.addColorStop(1,color[1]);c.fillStyle=g;c.fillRect(-7,-7,14,14);
  c.fillStyle='#14100e';c.beginPath();c.ellipse(px,py,mez(1.35,2.9,lim(-lid*2,0,1)),3.6,0,0,7);c.fill();
  c.fillStyle='#fff';c.beginPath();c.ellipse(px-1.5,py-1.5,.95,1.1,0,0,7);c.fill();
  const y=mez(-6,4.6,lid);c.fillStyle='#00000030';c.fillRect(-7,-8,14,y+9.2);c.fillStyle=P.a[2];c.fillRect(-7,-8,14,y+8);c.fillStyle=P.l;c.fillRect(-7,y-.45,14,.95);c.restore();

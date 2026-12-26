@@ -1,12 +1,5 @@
 // Simula horas de vida del gato sin pantalla. Uso: node --test tests/*.test.js
-const test=require('node:test'),assert=require('node:assert'),fs=require('fs'),vm=require('vm'),path=require('path');
-function gato(){
- const ctx=new Proxy({},{get:(o,k)=>k in o?o[k]:k=='createImageData'||k=='getImageData'?()=>({data:[0,0,0,255]}):()=>({addColorStop(){}}),set:(o,k,v)=>(o[k]=v,true)});
- const el=()=>({style:{},offsetWidth:80,remove(){},appendChild(){},removeAttribute(){},after(){},cloneNode:()=>el(),width:0,height:0,getContext:()=>ctx});
- const g={document:{getElementById:el,createElement:el},innerWidth:1200,innerHeight:800,location:{hash:'#manual'},performance:{now:()=>0},requestAnimationFrame(){},setTimeout(){},console,Math,isFinite};
- g.window=g;vm.createContext(g);
- for(const f of['pelaje','posturas','sonido','cerebro','dibujo','principal'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../web',f+'.js'),'utf8'),g);
- const r=c=>vm.runInContext(c,g);r('var hasta=(e,s)=>{for(let i=0;i<s*60;i++){avanza(1/60);if(est==e)return true}return false};var corre_=(s,f)=>{for(let i=0;i<s*60;i++){if(f)f(i);avanza(1/60)}}');return r}
+const test=require('node:test'),assert=require('node:assert'),{gato}=require('./simulador.js');
 test('vive una hora sin salirse ni romperse',()=>{const r=gato();
  const o=JSON.parse(r(`ventanas([[1,200,420,600,300],[2,100,600,500,300]]);raton(600,9000,false);var v={},mal=0,alto_=0;
   for(let i=0;i<60*3600;i++){if(i%600==0)raton(600+i%7,9000,false);avanza(1/60);v[est]=(v[est]||0)+1;if(!isFinite(x+y)||x<0||x>1200||y<0||y>800)mal++;if(enc)alto_++;if(i%500==0)pinta(1/60)}JSON.stringify({v,mal,alto_})`));

@@ -6,31 +6,47 @@
 <button data-ver="jugar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M5 7.5c5 0 10 4 11.5 11.5M9 4c5 1.5 9.5 6 11 11M3.7 13.5c3 .5 5.5 3 6.3 6.5"/></svg><span data-t="jugar"></span></button>
 <button data-ver="escritorio"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 9.5h18"/></svg><span data-t="escritorio"></span></button>
 <button data-ver="sonidos"><svg viewBox="0 0 24 24"><path d="M4 10v4h3.5L12 18V6L7.5 10zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg><span data-t="sonidos"></span></button>
-<button data-ver="descansos"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span data-t="descansos"></span></button>
+<button data-ver="dia"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span data-t="dia"></span></button>
+<button data-ver="album"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5L7 21l5-2.5 5 2.5-1.5-7.5"/><path d="M12 6.8v4.4M9.8 9h4.4"/></svg><span data-t="album"></span></button>
 <button data-ver="general"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span data-t="general"></span></button>
 </nav>
 <main>
 <section id="gatos_">
 <div class="cabecera"><h1 data-t="gatos"></h1><div class="gatos" id="gatos"></div></div>
-<div class="ficha"><canvas id="retrato" width="368" height="336"></canvas><div><input id="nombre" maxlength="24" spellcheck="false" autocomplete="off"><div class="carino"><span id="corazones" role="img"></span><span id="nivel"></span></div></div></div>
+<div class="ficha"><canvas id="retrato" width="368" height="336"></canvas><div><input id="nombre" maxlength="24" spellcheck="false" autocomplete="off"><div class="carino"><span id="corazones" role="img"></span><span id="nivel"></span></div></div><dl id="necesidades"></dl></div>
 <fieldset><legend data-t="pelo"></legend><div class="pelos" id="pelos"></div></fieldset>
-<fieldset><legend data-t="cuello"></legend><div class="fichas"><div class="fichas" id="cuello"></div><label class="aparte"><input type="checkbox" data-ajuste="gorro"><span data-t="gorro"></span></label></div></fieldset>
+<fieldset><legend data-t="ojos"></legend><div class="fichas" id="ojos"></div></fieldset>
+<fieldset><legend data-t="caracter"></legend><div class="fichas" id="caracter"></div><p id="caracter_"></p></fieldset>
+<fieldset><legend data-t="sombrero"></legend><div class="fichas" id="sombrero"></div></fieldset>
+<fieldset><legend data-t="gafas"></legend><div class="fichas" id="gafas"></div></fieldset>
+<fieldset><legend data-t="cuello"></legend><div class="fichas" id="cuello"></div></fieldset>
 <fieldset><legend data-t="talla"></legend><div class="fichas" id="talla"></div></fieldset>
+<div class="lista"><label><span><b data-t="epoca"></b><small data-t="epoca_"></small></span><input type="checkbox" role="switch" data-mas="epoca"></label></div>
 </section>
 <section id="jugar_" hidden><h1 data-t="jugar"></h1><div class="juegos">
 <button data-accion="ven"><svg viewBox="0 0 24 24"><path d="M5 3l5.5 15 2.3-6.2L19 9.5z"/><path d="M15.5 15.5L20 20"/></svg><span data-t="ven"></span></button>
 <button data-accion="comer"><svg viewBox="0 0 24 24"><path d="M3 12h18l-2.5 7h-13z"/><path d="M8 8.5c0-2 2-2 2-4M14 8.5c0-2 2-2 2-4"/></svg><span data-t="comer"></span></button>
 <button data-accion="pelota"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M5 7.5c5 0 10 4 11.5 11.5M9 4c5 1.5 9.5 6 11 11M3.7 13.5c3 .5 5.5 3 6.3 6.5"/></svg><span data-t="pelota"></span></button>
 <button data-accion="laser"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><path d="M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21M5.600 5.600l2.5 2.5M15.900 15.900l2.5 2.5M18.400 5.600l-2.5 2.5M8.100 15.900l-2.5 2.5"/></svg><span data-t="laser"></span></button>
+<button data-juguete="pluma"><svg viewBox="0 0 24 24"><path d="M4 20L17 5"/><path d="M17 5c1 3 1 5 0 8"/><path d="M17 13c-3 2.5-3 5 0 8 3-3 3-5.5 0-8z"/></svg><span data-t="pluma"></span></button>
+<button data-juguete="mariposa"><svg viewBox="0 0 24 24"><path d="M12 8v9M12 8l-2-3M12 8l2-3"/><path d="M12 12C9 5 3 5 4 10c.5 3 4 3 8 2zM12 12c3-7 9-7 8-2-.5 3-4 3-8 2z"/><path d="M12 13c-4 0-6 2-5 5 1.5 2 4 0 5-3 1 3 3.5 5 5 3 1-3-1-5-5-5z"/></svg><span data-t="mariposa"></span></button>
+<button data-juguete="hierba"><svg viewBox="0 0 24 24"><path d="M7 15h10l-1.5 6h-7z"/><path d="M12 15V6M12 11C8 11 7 9 7 6.5c3 0 5 1.5 5 4.5zM12 8.5c0-3 2-4.5 5-4.5 0 3-1.5 4.5-5 4.5z"/></svg><span data-t="hierba"></span></button>
 <button data-accion="caja"><svg viewBox="0 0 24 24"><path d="M4 9h16v11H4zM4 9L2 5.5M20 9l2-3.5M10 9v4h4V9"/></svg><span data-t="caja"></span></button>
 <button data-accion="rascar"><svg viewBox="0 0 24 24"><path d="M7 4c-2 5-2 10-2.5 16M12 4c-1.5 5-1.5 11-2 16M17 4c-1 5-1 10-1.5 16M21 6c-.7 4-.6 7-1 11"/></svg><span data-t="rascar"></span></button>
 <button data-accion="esconder"><svg viewBox="0 0 24 24"><path d="M11 4h10v16H11zM11 8h10"/><path d="M8 10.5L5 9v4.5a4 4 0 0 0 3 3.8"/><path d="M6.8 13.5v.1"/></svg><span data-t="esconder"></span></button>
 <button data-accion="dormir"><svg viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg><span data-t="dormir"></span></button>
-</div><p data-t="jugar_"></p></section>
+</div><p data-t="jugar_"></p><div><h2 data-t="trucos"></h2><div class="trucos" id="trucos"></div><p data-t="trucos_"></p></div></section>
 <section id="escritorio_" hidden><h1 data-t="escritorio"></h1><div class="lista"><label><span><b data-t="ventanas"></b><small data-t="ventanas_"></small></span><input type="checkbox" role="switch" data-ajuste="ventanas"></label><label><span><b data-t="planta"></b><small data-t="planta_"></small></span><input type="checkbox" role="switch" data-ajuste="planta"></label></div><button class="boton" data-accion="limpiar" data-t="limpiar"></button></section>
-<section id="sonidos_" hidden><h1 data-t="sonidos"></h1><div class="lista"><label><span><b data-t="sonido"></b><small data-t="sonido_"></small></span><input type="checkbox" role="switch" data-ajuste="sonido"></label></div><div><h2 data-t="escuchar"></h2><div class="botones"><button class="boton" data-son="miau" data-t="maullido"></button><button class="boton" data-son="ronr" data-t="ronroneo"></button><button class="boton" data-son="prrp" data-t="saludo"></button></div></div></section>
-<section id="descansos_" hidden><h1 data-t="descansos"></h1><p data-t="descansos_"></p><fieldset><legend data-t="descanso"></legend><div class="fichas" id="descanso"></div></fieldset></section>
-<section id="general_" hidden><h1 data-t="general"></h1><div class="lista"><label id="filaInicio"><span><b data-t="inicio"></b><small data-t="inicio_"></small></span><input type="checkbox" role="switch" data-ajuste="inicio"></label><label><span><b data-t="ahorro"></b><small data-t="ahorro_"></small></span><input type="checkbox" role="switch" data-ajuste="ahorro"></label></div><button class="boton" data-accion="cerrar" data-t="cerrar"></button></section>
+<section id="sonidos_" hidden><h1 data-t="sonidos"></h1><div class="lista"><label><span><b data-t="sonido"></b><small data-t="sonido_"></small></span><input type="checkbox" role="switch" data-ajuste="sonido"></label><label><b data-t="volumen"></b><input type="range" id="volumen" min="0.1" max="1" step="0.05"></label></div><div><h2 data-t="escuchar"></h2><div class="botones"><button class="boton" data-son="miau" data-t="maullido"></button><button class="boton" data-son="ronr" data-t="ronroneo"></button><button class="boton" data-son="prrp" data-t="saludo"></button></div></div></section>
+<section id="dia_" hidden><h1 data-t="dia"></h1>
+<div class="tarjeta"><div><h2 data-t="foco"></h2><p id="focoTexto"></p></div><div class="botones" id="focoBotones"></div><progress id="focoBarra" max="1" hidden></progress></div>
+<div><h2 data-t="avisos"></h2><form id="nuevoAviso"><input id="avisoTexto" maxlength="80" autocomplete="off" required><select id="avisoCuando"></select><input id="avisoHora" type="time" hidden><button class="boton" data-t="anadir"></button></form><ul id="avisos"></ul></div>
+<fieldset><legend data-t="descanso"></legend><div class="fichas" id="descanso"></div></fieldset>
+<fieldset><legend data-t="agua"></legend><div class="fichas" id="agua"></div></fieldset>
+<p data-t="descansos_"></p>
+<div class="lista"><label><span><b data-t="noche"></b><small data-t="noche_"></small></span><input type="checkbox" role="switch" data-mas="noche"></label></div></section>
+<section id="album_" hidden><h1 data-t="album"></h1><dl id="datos"></dl><div><h2 id="logrosTitulo"></h2><ul id="logros"></ul></div></section>
+<section id="general_" hidden><h1 data-t="general"></h1><div class="lista"><label id="filaInicio"><span><b data-t="inicio"></b><small data-t="inicio_"></small></span><input type="checkbox" role="switch" data-ajuste="inicio"></label><label><span><b data-t="ahorro"></b><small data-t="ahorro_"></small></span><input type="checkbox" role="switch" data-ajuste="ahorro"></label></div><div class="botones"><button class="boton" data-accion="oculta" id="oculta"></button><button class="boton" data-accion="cerrar" data-t="cerrar"></button></div><p data-t="oculta_"></p></section>
 </main>
-<script src="pelaje.js"></script><script src="posturas.js"></script><script src="sonido.js"></script><script src="cerebro.js"></script><script src="dibujo.js"></script><script src="panel.js"></script>
+<script src="pelaje.js"></script><script src="ropa.js"></script><script src="posturas.js"></script><script src="sonido.js"></script><script src="cerebro.js"></script><script src="vida.js"></script><script src="dibujo.js"></script><script src="panel.js"></script>
 </body></html>
