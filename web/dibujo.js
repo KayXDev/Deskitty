@@ -1,9 +1,19 @@
+// La cabeza se pinta muy grande para que el pelo salga fino. Encogerla en cada cuadro era lo que más gastaba,
+// así que se guarda ya a la medida justa: una copia por pelaje y tamaño.
+const cabezas=new Map();
+function encoge(img,w,h){let o=img;   // a mitades: conserva mejor el pelo que de un solo salto
+ for(;;){const u=o.width/2>w,e=document.createElement('canvas');e.width=u?Math.ceil(o.width/2):Math.max(1,Math.ceil(w));e.height=u?Math.ceil(o.height/2):Math.max(1,Math.ceil(h));
+  const c=e.getContext('2d');c.imageSmoothingQuality='high';c.drawImage(o,0,0,e.width,e.height);if(!u)return e;o=e}}
+function cabezaA(e){const id=version+'/'+e;let q=cabezas.get(id);if(q)return q;
+ const k=e*1.13;q={cab:encoge(cab,100*k,80*k),hoc:encoge(hoc,100*k,80*k),orj:encoge(orj,30*k,40*k)};cabezas.set(id,q);
+ if(cabezas.size>4)cabezas.delete(cabezas.keys().next().value);return q}
+
 // Pinta el gato en su lienzo y lo coloca en la pantalla.
 function medida(){const d=window.devicePixelRatio||1,w=Math.round(UW*K*d),h=Math.round(UH*K*d);if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h;cv.style.width=w/d+'px';cv.style.height=h/d+'px'}return w/UW}
 let mirX=0,mirY=0,perfil=0;
-const CALMA={sentado:1,mimos:1,tumbado:1,duerme:1,lava:1,caja:1,arriba:1};
+const CALMA={sentado:1,mimos:1,tumbado:1,duerme:1,lava:1,caja:1,arriba:1,pan:1};
 // Ciclos ya pintados: cada paso se dibuja pelo a pelo una vez y después se reutiliza como imagen.
-const PASOS=48,RITMO_COLA={anda:2.3,sentado:1.5,mimos:3.4,tumbado:1.6,duerme:.5,lava:1.5,rasca:3,come:2,caja:1.5,arriba:1.5},ciclos=new Map();
+const PASOS=48,RITMO_COLA={anda:2.3,sentado:1.5,mimos:3.4,tumbado:1.6,duerme:.5,lava:1.5,rasca:3,come:2,caja:1.5,arriba:1.5,pie:2.4,pan:.7,amasa:2.2,panza:2,choca:3},ciclos=new Map();
 function ciclo(c,e,nombre,f,[bx,by,bw,bh],pintar){const id=nombre+version+'/'+e;let l=ciclos.get(id);ciclos.delete(id);ciclos.set(id,l??=[]);
  if(ciclos.size>12)ciclos.delete(ciclos.keys().next().value);
  const n=nombre=='anda'?72:PASOS,i=Math.floor((f-Math.floor(f))*n)%n;let m=l[i];
@@ -34,7 +44,7 @@ function pinta(dt){const e=medida(),c=cx,o=postura(est,t,fase,vx*dir);
  c.setTransform(e*gx,0,0,e,UW/2*e,(UH-PIE)*e);if(reb)c.scale(1+reb*.55,1-reb);if(incl){c.translate(0,-45);c.rotate(incl);c.translate(0,45)}
  const marcha=(est=='anda'||est=='corre')&&!gir&&!resto&&!incl;
  if(!(marcha&&est=='corre'))cola(c,e,o);
- const brazo=est=='lava',quieto=CALMA[est]&&!resto&&!gir;
+ const brazo=est=='lava'||est=='choca',quieto=CALMA[est]&&!resto&&!gir;
  if(marcha)ciclo(c,e,est,fase,est=='corre'?[-124,-82,200,94]:[-72,-82,140,94],(k,f)=>{const q=postura(est,0,f,0);if(est=='corre')pelo(k,TX.cola,q,12,4,P.a[0],true);cuerpo(k,q,false)});
  else if(quieto)cuerpoQuieto(c,e);else{cuerpo(c,o,brazo);volumen(c)}
  // cabeza
@@ -43,16 +53,16 @@ function pinta(dt){const e=medida(),c=cx,o=postura(est,t,fase,vx*dir);
  const mira=(est=='anda'||est=='corre'||est=='salta'||est=='acecha'||est=='zarpa'||est=='rasca'||est=='asoma'?.8:est=='mimos'||est=='duerme'||est=='cogido'||est=='cae'?0:lim(mirX*.3,-.5,.5));perfil+=(mira-perfil)*(1-Math.exp(-dt*7));const pf=perfil*cg;
  const so=c.createRadialGradient(0,12,8,0,14,27);so.addColorStop(0,P.sm+'50');so.addColorStop(1,P.sm+'00');c.save();c.globalCompositeOperation='source-atop';c.fillStyle=so;c.fillRect(-30,-16,60,58);c.restore();
  if(cuello)alCuello(c,pf);
- const tw=Math.sin(ore*50)*ore*.5;
- for(const s of[-1,1]){c.save();c.translate(s*14.5-pf*2.4,-13);c.scale(s*(1-s*pf*.14),1);c.rotate(.2+(s>0?tw:0)+(est=='mimos'?.15:0)-sacude*.35);c.drawImage(orj,-15,-29,30,40);c.restore()}
- c.drawImage(cab,-50,-40,100,80);c.drawImage(hoc,-50+pf*5,-40,100,80);
- const lx=lim((M.x-x)*dir/(160*K),-1,1)*2,ly=lim(-(M.y-y-90*K)/(160*K),-1,1)*1.1,kk=1-Math.exp(-dt*9);mirX+=(lx-mirX)*kk;mirY+=(ly-mirY)*kk;
+ const tw=Math.sin(ore*50)*ore*.5,cz=cabezaA(e);
+ for(const s of[-1,1]){c.save();c.translate(s*14.5-pf*2.4,-13);c.scale(s*(1-s*pf*.14),1);c.rotate(.2+(s>0?tw:0)+(est=='mimos'?.15:0)-sacude*.35);c.drawImage(cz.orj,-15,-29,30,40);c.restore()}
+ c.drawImage(cz.cab,-50,-40,100,80);c.drawImage(cz.hoc,-50+pf*5,-40,100,80);
+ const q=mirada(),lx=lim((q.x-x)*dir/(160*K),-1,1)*2,ly=lim(-(q.y-y-90*K)/(160*K),-1,1)*1.1,kk=1-Math.exp(-dt*9);mirX+=(lx-mirX)*kk;mirY+=(ly-mirY)*kk;
  let lid=o[63];if(par<0)lid=Math.max(lid,1-Math.abs(par+.08)/.08*.9);
  for(const s of[-1,1]){c.save();c.translate(pf*4.2+s*9.6,0);c.scale(1-s*pf*.16,1);c.translate(-s*9.6,0);ojo(c,s*9.6,lid,o[64],mirX,mirY);c.restore()}
  const bo=Math.max(o[65],habla>0?Math.abs(Math.sin(habla*9))*.5:0);
  if(bo>.04){c.fillStyle='#5b1f22';c.beginPath();c.ellipse(pf*5,11.2+bo*2.4,2+bo*2,bo*5,0,0,7);c.fill();c.fillStyle='#ee8f95';c.beginPath();c.ellipse(pf*5,11.6+bo*5,1.2+bo*1.2,bo*2,0,0,7);c.fill()}
  if(cuello=='pajarita')pajarita(c,pf);
- if(gorro)gorroNavidad(c,pf);
+ ponGafas(c,pf);ponSombrero(c,pf);
  c.restore();
  if(brazo)pata(c,o,33,8);
  c.setTransform(e,0,0,e,UW/2*e,(UH-PIE)*e);

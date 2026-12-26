@@ -2,7 +2,7 @@
 # Construye build/Deskitty.app y build/Deskitty.dmg. Uso: ./scripts/construir.sh [versión]
 set -euo pipefail
 cd "$(dirname "$0")/.."
-VERSION="${1:-1.2.0}"
+VERSION="${1:-1.3.0}"
 if ! xcode-select -p >/dev/null 2>&1; then
   echo "Faltan las herramientas de Apple. Instálalas con: xcode-select --install"; exit 1
 fi

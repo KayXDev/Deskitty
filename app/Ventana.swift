@@ -49,7 +49,7 @@ extension Delegado {
 
     func enviarEstado() {
         guard let p = panelWeb else { return }
-        var extra: [String: Any] = [:]
+        var extra: [String: Any] = ["oculto": escondido]
         if #available(macOS 13.0, *) { extra["inicio"] = SMAppService.mainApp.status == .enabled }
         p.evaluateJavaScript("estado(\(estado(extra)));0", completionHandler: nil)
     }
@@ -70,16 +70,21 @@ extension Delegado {
             case "dormir": dormir()
             case "limpiar": limpiar()
             case "cerrar": cerrar()
+            case "oculta": alternaOculto()
             case "cruza":   // el gato ha salido por un lado de la pantalla
                 if let lado = m["lado"] as? Int, let otra = vecina(lado) { irA(otra, lado: lado) }
             default: break
             }
             return
         }
+        if let o = m["orden"] as? [String: Any] {
+            if let d = try? JSONSerialization.data(withJSONObject: o), let s = String(data: d, encoding: .utf8) { orden(s) }
+            return
+        }
         guard let clave = m["ajuste"] as? String, let valor = m["valor"] else { return }
         switch clave {
         case "color", "color2", "cuello", "cuello2", "gorro", "gorro2", "talla", "ventanas", "planta",
-             "sonido", "ahorro", "descanso":
+             "sonido", "ahorro", "descanso", "mas":
             ajustes.set(valor, forKey: clave)
             aplicarAjustes()
         case "nombre", "nombre2":
@@ -88,7 +93,7 @@ extension Delegado {
         case "dos":
             ajustes.set(valor, forKey: clave)
             aplicarAjustes(saluda: ajustes.bool(forKey: "dos") ? 2 : 0)
-        case "carino":   // lo manda el propio gato al jugar con él
+        case "carino", "vida":   // los manda el propio gato
             ajustes.set(valor, forKey: clave)
             enviarEstado()
         case "inicio":

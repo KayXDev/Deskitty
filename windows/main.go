@@ -29,6 +29,7 @@ type gatito struct {
 	nav                       navegador
 	cargado, enMenu           bool
 	oculto, apagada           bool
+	escondido                 bool // lo has ocultado tú, desde el menú o la ventana
 	barraNueva                uint32
 	zona                      rect
 	repaso, repasoLento       time.Time
@@ -287,7 +288,11 @@ func (g *gatito) paso() {
 			g.vecinas = v
 			g.nav.js(v)
 		}
-		g.esconde(!g.prueba && (g.apagada || pantallaCompleta()))
+		tapado := g.apagada || pantallaCompleta()
+		g.esconde(!g.prueba && (tapado || g.escondido))
+		if g.escondido && !tapado && g.cargado {
+			g.nav.pregunta("toca()") // ¿tiene algún recordatorio que darte?
+		}
 	}
 	if g.oculto {
 		return
@@ -298,7 +303,7 @@ func (g *gatito) paso() {
 		return
 	}
 	x, y := g.ratonEnGato()
-	g.nav.pregunta(fmt.Sprintf("raton(%.1f,%.1f,%t)", x, y, botonIzquierdo()))
+	g.nav.pregunta(fmt.Sprintf("raton(%.1f,%.1f,%t,%.1f)", x, y, botonIzquierdo(), sinTocar()))
 }
 
 // responde recibe captura*10000 + sobre una ventana*1000 + milisegundos (ver web/principal.js).
@@ -312,6 +317,9 @@ func (g *gatito) responde(r string) {
 		return
 	}
 	n, err := strconv.ParseFloat(r, 64)
+	if err == nil && g.escondido && n == 1 { // respuesta de toca(); las de raton() empiezan en 16
+		g.muestra(true)
+	}
 	if err != nil || g.oculto {
 		return
 	}
@@ -346,6 +354,26 @@ func (g *gatito) esconde(si bool) {
 	} else {
 		llama(user32, "ShowWindow", g.ventana, swShowNoActivat)
 	}
+}
+
+// muestra u oculta el gato a petición tuya.
+func (g *gatito) muestra(si bool) {
+	if g.escondido != si {
+		return
+	}
+	g.escondido = !si
+	g.repasoLento = time.Time{}
+	g.programa(16)
+	g.enviaEstado()
+}
+
+// sinTocar da los segundos desde la última vez que usaste el teclado o el ratón. Nunca qué has pulsado.
+func sinTocar() float64 {
+	u := struct{ Tam, Hora uint32 }{Tam: 8} // LASTINPUTINFO
+	if llama(user32, "GetLastInputInfo", uintptr(unsafe.Pointer(&u))) == 0 {
+		return 0
+	}
+	return float64(uint32(llama(kernel32, "GetTickCount"))-u.Hora) / 1000
 }
 
 func pantallaCompleta() bool {

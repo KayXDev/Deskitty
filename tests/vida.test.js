@@ -1,0 +1,54 @@
+// Necesidades, álbum, concentración, recordatorios, trucos y juguetes. Uso: node --test tests/*.test.js
+const test=require('node:test'),assert=require('node:assert'),{gato}=require('./simulador.js');
+const listo=(extra='')=>{const r=gato();r(`var av=[];avisaApp=m=>av.push(m);var reloj_=1.8e12;ahora=()=>reloj_;var pasa=(s,f)=>{for(let i=0;i<s*60;i++){reloj_+=1000/60;if(f)f(i);avanza(1/60)}};
+ var base={color:"naranja",nombre:"A",talla:.85,ventanas:true,planta:true,descanso:0,idioma:"es",mas:"",vida:""};configura({...base${extra}})`);return r};
+const guardado=r=>JSON.parse(r('JSON.parse(av.filter(m=>m.ajuste=="vida").pop().valor)&&av.filter(m=>m.ajuste=="vida").pop().valor'));
+
+test('con las horas le entra hambre, y comer se la quita',()=>{const r=listo();
+ r('nec.comida=20;comer();pasa(16)');assert.ok(r('nec.comida>60'));assert.equal(r('vida.cuenta.comidas'),1);
+ r('nec.comida=4;for(let i=0;i<3600*20;i++)vive(1)');assert.ok(r('nec.comida>=3&&nec.juego>=3&&nec.sueno>=3'),'nunca llega a cero')});
+test('pide comida cuando tiene hambre',()=>{const r=listo();r('var d=[];var dice0=dice;dice=(...a)=>{d.push(a[0]);dice0(...a)};nec.comida=5;raton(500,100,false);pasa(400,i=>{if(i%300==0)raton(500+i%7,100,false)})');
+ assert.ok(r('d.some(t=>VTXT.es.hambre.includes(t))'))});
+test('cansado duerme mucho más que descansado',()=>{
+ const duerme=s=>{const r=listo();r(`raton(600,9000,false);var n=0;pasa(900,i=>{if(i%600==0)raton(600+i%7,9000,false);nec.sueno=${s};if(est=="duerme")n++})`);return r('n')};
+ assert.ok(duerme(10)>duerme(95)*1.5)});
+test('lo guardado vuelve igual, y lo estropeado no rompe nada',()=>{const r=listo();
+ r('cuentan("toques",7);vida.trucos.choca=3;ponAviso({texto:"Pan",cuando:reloj_+9e6});guardaVida()');const t=JSON.stringify(JSON.stringify(guardado(r)));
+ const q=listo(`,vida:${t}`);assert.equal(q('vida.cuenta.toques'),7);assert.equal(q('vida.trucos.choca'),3);assert.equal(q('vida.avisos[0].texto'),'Pan');
+ for(const malo of['"{"','"null"','"[]"','{g:[{comida:"x"}],avisos:[{},null,{texto:"a"}],cuenta:{a:NaN},foco:{fin:"z"}}','7']){const z=listo(`,vida:${malo},mas:${malo}`);z('pasa(5)');assert.ok(z('isFinite(nec.comida+x+y)&&vida.avisos.length==0&&!vida.foco'),malo)}});
+test('no guarda antes de haber leído lo que había',()=>{const r=gato();r('var av=[];avisaApp=m=>av.push(m);cuentan("toques",3);guardaVida();corre_(30)');assert.equal(r('av.filter(m=>m.ajuste=="vida").length'),0)});
+test('con la app cerrada el tiempo pasa, pero no se muere de hambre',()=>{const r=listo(',vida:{visto:1.8e12-9e8,desde:1.7e12,g:[{comida:90,sueno:10,juego:90},{}]}');
+ assert.equal(r('nec.comida'),20);assert.equal(r('nec.sueno'),100)});
+test('los logros se consiguen una sola vez',()=>{const r=listo();r('cuentan("mariposas",4)');assert.equal(r('"mariposas" in vida.logros'),false);
+ r('cuentan("mariposas");cuentan("mariposas")');assert.equal(r('pendientes.filter(p=>p.includes("Mariposas")).length'),1)});
+test('concentración: se queda quieto, avisa al acabar y cuenta',()=>{const r=listo();
+ r('raton(600,300,false);orden({foco:25});pasa(5);var malo={};pasa(60*8,i=>{if(i%300==0)raton(600+i%7,300,false);if(!["pan","duerme","tumbado","estira"].includes(est))malo[est]=1})');
+ assert.equal(r('Object.keys(malo).join()'),'');assert.ok(r('enFoco()'));assert.equal(r('toca()'),0);
+ r('reloj_+=18*6e4;');assert.equal(r('toca()'),1);r('pasa(2)');assert.equal(r('vida.foco'),null);assert.equal(r('vida.cuenta.foco'),1);assert.equal(r('vida.cuenta.minutos'),25);
+ r('orden({foco:10});orden({foco:0})');assert.equal(r('vida.foco'),null);assert.equal(r('vida.cuenta.foco'),1,'cancelar no cuenta')});
+test('un recordatorio espera a que estés delante y se quita al pulsar al gato',()=>{const r=listo();
+ r('raton(600,300,false,500);orden({aviso:{texto:"Llamar a mamá",cuando:reloj_+3000}});pasa(8)');assert.equal(r('avisando'),0,'no estás');assert.equal(r('vida.avisos.length'),1);
+ r('raton(640,300,false,0);pasa(2)');assert.ok(r('avisando>0'));assert.equal(r('vida.avisos.length'),0);
+ r('dice("otra cosa")');assert.equal(r('elB.textContent'),'Llamar a mamá','nada lo tapa');
+ r('pasa(8);raton(x,y+40*K,false,0);avanza(1/60);raton(x,y+40*K,true,0);avanza(1/60)');assert.equal(r('avisando'),0)});
+test('un recordatorio diario se repite al día siguiente',()=>{const r=listo();r('raton(1,1,false,0);var c=reloj_-864e5*3.5;orden({aviso:{texto:"Pastilla",cuando:c,diario:true}});pasa(2,()=>raton(1,1,false,0))');
+ assert.equal(r('vida.avisos.length'),1);assert.ok(r('vida.avisos[0].cuando>reloj_&&vida.avisos[0].cuando<reloj_+90*36e5'));assert.equal(r('new Date(vida.avisos[0].cuando).getHours()==new Date(c).getHours()'),true)});
+test('avisos mal escritos o de más no entran',()=>{const r=listo();r('orden({aviso:{texto:"  ",cuando:5}});orden({aviso:{texto:"a"}});orden(null);orden({truco:"constructor"});orden({juguete:"x"})');assert.equal(r('vida.avisos.length'),0);
+ r('for(let i=0;i<30;i++)orden({aviso:{texto:"t"+i,cuando:reloj_+1e7+i}})');assert.equal(r('vida.avisos.length'),20);assert.equal(r('new Set(vida.avisos.map(a=>a.id)).size'),20)});
+test('el descanso solo cuenta si estás delante',()=>{const r=listo(',descanso:25');
+ r('raton(1,1,false,0);pasa(60*20,()=>raton(1,1,false,0))');assert.ok(r('descansoT>1100'));r('raton(1,1,false,400);pasa(3)');assert.equal(r('descansoT'),0,'si te vas, ya has descansado')});
+test('los trucos se aprenden con la práctica',()=>{const r=listo();r('for(let i=0;i<14;i++){for(const n in TRUCOS){orden({truco:n});pasa(7)}}');
+ for(const n of['choca','vuelta','salto','panza'])assert.ok(r(`vida.trucos.${n}`)>=4,n);assert.ok(r('vida.cuenta.trucos>20'));assert.equal(r('y'),0)});
+test('salta a por la pluma y la pluma se acaba',()=>{const r=listo();r('plats=[];raton(700,190,false);orden({juguete:"pluma"});var s=0;pasa(40,i=>{raton(700+Math.sin(i/90)*200,190,false);if(est=="salta"&&sal.h>40*K)s++})');
+ assert.ok(r('s>0'));assert.ok(r('vida.cuenta.plumas>0'));r('pasa(12)');assert.equal(r('plu'),null);r('orden({juguete:"pluma"});orden({juguete:"pluma"})');assert.equal(r('plu'),null,'se quita al repetir')});
+test('la mariposa viene y siempre acaba yéndose',()=>{let n=0;for(let i=0;i<6;i++){const r=listo();r('raton(600,9000,false);orden({juguete:"mariposa"});pasa(70)');assert.ok(r('!mar'));n+=r('vida.cuenta.mariposas||0')}assert.ok(n>0,'alguna atrapa')});
+test('la hierba gatera lo vuelve loco un rato',()=>{const r=listo();r('orden({juguete:"hierba"});var v={};pasa(45,()=>{v[est]=1})');assert.ok(r('v.panza'));r('pasa(20)');assert.equal(r('hie'),null);assert.equal(r('loco'),0)});
+test('cada carácter vive una hora sin romperse',()=>{for(const c of['tranquilo','jugueton','mimoso','travieso']){
+ const r=listo(`,dos:true,color2:"carey",nombre2:"B",mas:{caracter:["${c}","${c}"],sombrero:["copa","bruja"],gafas:["sol","nada"],ojos:["impar","auto"]}`);
+ r('var mal=0;ventanas([[1,200,420,600,400]]);pasa(1800,i=>{if(i%400==0)raton(300+i%700,120,false);if(i%997==0)cuadro(1/60);cada(()=>{if(!isFinite(x+y)||x<-20||x>1220||y>800)mal++})})');assert.equal(r('mal'),0,c);assert.equal(r('sombrero'),'copa');assert.equal(r('con(1,()=>sombrero)'),'bruja')}});
+test('las necesidades de los dos gatos no se mezclan',()=>{const r=listo(',dos:true,color2:"gris",nombre2:"B"');r('nec.comida=11;con(1,()=>{nec.comida=77});guardaVida()');const v=guardado(r);assert.equal(v.g[0].comida,11);assert.equal(v.g[1].comida,77)});
+test('se disfraza según la fecha solo si no lleva nada',()=>{const r=listo();const en=(m,d)=>r(`deEpoca(new Date(2030,${m-1},${d},12))`);
+ assert.equal(en(12,25),'navidad');assert.equal(en(10,31),'bruja');assert.equal(en(1,1),'fiesta');assert.equal(en(6,2),'nada');
+ r('reloj_=+new Date(2030,9,31,12);configura({...base,mas:{sombrero:["corona",null]}})');assert.equal(r('sombrero'),'corona');r('configura({...base})');assert.equal(r('sombrero'),'bruja');r('configura({...base,mas:{epoca:false}})');assert.equal(r('sombrero'),'nada');
+ r('configura({...base,gorro:true,mas:{epoca:false}})');assert.equal(r('sombrero'),'navidad','el gorro de versiones anteriores se conserva')});
+test('al escribir a su lado, amasa',()=>{const r=listo();r('raton(600,300,false,0);var a=0;pasa(400,()=>{raton(600,300,false,0);if(est=="amasa")a++})');assert.ok(r('a>0'))});

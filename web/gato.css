@@ -1,10 +1,16 @@
 html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none;-webkit-user-select:none}
-#c,#pelota,#cuenco,#laser,#bocadillo,#planta,#marcas,.marcas,#caja0,#caja1,#regalo,.c,.bocadillo{position:absolute;left:0;bottom:0}
+#c,#pelota,#cuenco,#laser,#bocadillo,#planta,#marcas,.marcas,#caja0,#caja1,#regalo,#hierba,#pluma,#hilo,#mariposa,.c,.bocadillo{position:absolute;left:0;bottom:0}
 #c,.c{will-change:transform,clip-path;z-index:1}
 .c{z-index:2}
-#pelota,#laser,#bocadillo,.bocadillo{z-index:4}
-#pelota,#cuenco,#laser,#bocadillo,.bocadillo,#planta,#caja0,#caja1,#regalo{display:none;pointer-events:none}
+#pelota,#laser,#pluma,#hilo,#mariposa,#bocadillo,.bocadillo{z-index:4}
+#pelota,#cuenco,#laser,#bocadillo,.bocadillo,#planta,#caja0,#caja1,#regalo,#hierba,#pluma,#hilo,#mariposa{display:none;pointer-events:none}
 #laser{width:18px;height:18px;border-radius:50%;background:radial-gradient(#fff 0 12%,#ff2436 26%,#ff243666 48%,transparent 70%)}
 #bocadillo,.bocadillo{max-width:230px;width:max-content;padding:7px 12px;border-radius:14px;background:#fffdf8;color:#3a2a20;font:600 13px/1.35 -apple-system,system-ui,sans-serif;box-shadow:0 2px 10px #0003}
 #planta{transform-origin:50% 88%}
 #marcas{width:0;height:0;pointer-events:none}
+.aviso{background:#ff8d76!important;color:#2a1420!important;font-size:15px!important;box-shadow:0 0 0 3px #fff,0 4px 16px #0005!important}
+#pluma{transform-origin:50% 10%}
+#hilo{height:1.5px;background:#fffc;box-shadow:0 0 2px #0008;transform-origin:0 50%}
+#mariposa{overflow:visible;filter:drop-shadow(0 1px 1px #0005)}
+#mariposa g{transform-origin:13px 11px;animation:aletea .17s ease-in-out infinite alternate}
+@keyframes aletea{to{transform:scaleX(.35)}}
