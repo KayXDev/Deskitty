@@ -16,6 +16,7 @@ final class Delegado: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSM
     var reloj: Timer?
     var cargado = false
     var pantallaApagada = false
+    var escondido = false       // lo has ocultado tú, desde el menú o la ventana
     var proximoRepaso = Date.distantPast
     var ventanasAntes = ""
     var vecinasAntes = ""
@@ -67,7 +68,9 @@ final class Delegado: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSM
         ajustes.register(defaults: ["color": "naranja", "nombre": "Gatito", "cuello": "nada", "gorro": false,
                                     "dos": false, "color2": "siames", "nombre2": "Luna", "cuello2": "nada", "gorro2": false,
                                     "talla": 0.85, "ventanas": true, "planta": true, "sonido": true, "ahorro": false,
-                                    "descanso": 0, "carino": 0])
+                                    "descanso": 0, "carino": 0,
+                                    // en JSON: "mas" lo escribe la ventana (web/panel.js) y "vida" el gato (web/vida.js)
+                                    "mas": "", "vida": ""])
         crearPanel()
         crearIcono()
 
@@ -129,7 +132,7 @@ final class Delegado: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSM
     /// Todos los ajustes en un objeto, para el gato (configura) y para la ventana (estado).
     func estado(_ extra: [String: Any] = [:]) -> String {
         var e: [String: Any] = ["idioma": espanol ? "es" : "en"]
-        for clave in ["color", "nombre", "cuello", "color2", "nombre2", "cuello2"] { e[clave] = ajustes.string(forKey: clave) ?? "" }
+        for clave in ["color", "nombre", "cuello", "color2", "nombre2", "cuello2", "mas", "vida"] { e[clave] = ajustes.string(forKey: clave) ?? "" }
         for clave in ["gorro", "gorro2", "dos", "ventanas", "planta", "sonido", "ahorro"] { e[clave] = ajustes.bool(forKey: clave) }
         for clave in ["talla", "carino"] { e[clave] = ajustes.double(forKey: clave) }
         e["descanso"] = ajustes.integer(forKey: "descanso")
@@ -178,6 +181,14 @@ final class Delegado: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSM
     }
 
     @objc func paso() {
+        if escondido && !prueba {
+            programar(2)
+            guard cargado, !pantallaApagada else { return }
+            web.evaluateJavaScript("toca()") { resultado, _ in   // ¿tiene algún recordatorio que darte?
+                if self.escondido, (resultado as? NSNumber)?.intValue == 1 { self.muestra(true) }
+            }
+            return
+        }
         guard cargado, !pantallaApagada, prueba || panel.occlusionState.contains(.visible) else {
             programar(1)
             return
@@ -192,13 +203,34 @@ final class Delegado: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSM
         let raton = NSEvent.mouseLocation
         let pulsado = (NSEvent.pressedMouseButtons & 1) == 1
         let mx = Double(raton.x - marco.minX), my = Double(raton.y - marco.minY)
-        web.evaluateJavaScript("raton(\(mx),\(my),\(pulsado))") { resultado, _ in
+        web.evaluateJavaScript("raton(\(mx),\(my),\(pulsado),\(sinTocar()))") { resultado, _ in
             let n = (resultado as? NSNumber)?.intValue ?? 100
             let captura = n >= 10000
             if self.panel.ignoresMouseEvents == captura { self.panel.ignoresMouseEvents = !captura }
             self.mirarVentanas(cada: (n % 10000) >= 1000 ? 0.25 : 1.5)
             self.programar(Double(max(16, n % 1000)) / 1000)
         }
+    }
+
+    /// Segundos desde la última vez que usaste el teclado o el ratón. Nunca qué has pulsado.
+    func sinTocar() -> Double {
+        guard let cualquiera = CGEventType(rawValue: ~0) else { return 0 }
+        return CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: cualquiera)
+    }
+
+    /// Muestra u oculta el gato a petición tuya.
+    func muestra(_ si: Bool) {
+        guard escondido == si else { return }
+        escondido = !si
+        if si { panel.orderFrontRegardless() } else { panel.orderOut(nil) }
+        programar(0.05)
+        enviarEstado()
+    }
+
+    /// Pasa al gato una orden en JSON: jugar, trucos, concentración o recordatorios (ver orden en web/vida.js).
+    func orden(_ o: String) {
+        if o.contains("\"truco\"") || o.contains("\"juguete\"") { muestra(true) }
+        js("orden(\(o))")
     }
 
     /// Solo lee la posición y el tamaño de las ventanas; no necesita permisos ni ve su contenido.

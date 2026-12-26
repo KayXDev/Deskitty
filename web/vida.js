@@ -40,7 +40,7 @@ function leeVida(texto){const n=vidaNueva();let o;try{o=typeof texto=='string'?J
  if(o.foco&&numero(o.foco.fin,0)>ahora())n.foco={fin:o.foco.fin,min:numero(o.foco.min,25,1,240)};
  return n}
 function avisoValido(a){const texto=String(a?.texto??'').trim().slice(0,80);
- return texto&&typeof a.cuando=='number'&&isFinite(a.cuando)?{id:numero(a.id,0)||ahora()+Math.floor(Math.random()*1e3),texto,cuando:a.cuando,diario:!!a.diario}:null}
+ return texto&&typeof a.cuando=='number'&&isFinite(a.cuando)?{id:numero(a.id,0),texto,cuando:a.cuando,diario:!!a.diario}:null}
 // Mientras la app estaba cerrada también ha pasado el tiempo: le ha entrado algo de hambre, pero ha descansado.
 function cargaVida(texto){vida=leeVida(texto);cargada=true;const h=(ahora()-vida.visto)/36e5;
  for(const g of vida.g){g.comida=Math.min(g.comida,Math.max(20,g.comida-h*5));g.juego=Math.min(g.juego,Math.max(25,g.juego-h*6));g.sueno=Math.min(100,g.sueno+h*15)}
@@ -83,8 +83,8 @@ function porSuVida(){
  if(avisando&&cual==0){pon('sentado',5);return true}
  if(enFoco()){pon(suerte(.45)?'duerme':suerte(.6)?'pan':'tumbado',az(45,90));return true}
  if(loco>0){de2([()=>pon('panza',az(3,5)),()=>pon('panza',az(3,5)),()=>pon('amasa',az(3,5)),()=>carreras(2)])();return true}
- if(plu){cazar('pluma');return true}
- if(mar&&!mar.huye&&suerte(.75)){cazar('mariposa');return true}
+ if(plu){pedir(()=>cazar('pluma'));return true}
+ if(mar&&!mar.huye&&suerte(.75)){pedir(()=>cazar('mariposa'));return true}
  if(mas.noche&&esNoche()){pon(suerte(.85)?'duerme':'pan',az(60,120));return true}
  if(nec.sueno<25&&suerte(.6)){pon('duerme',az(70,140));return true}
  if(nec.comida<25&&pedidoT>480&&suerte(.4)){pedidoT=0;const pide=()=>{dice(de2(vt().hambre));suena('miau');pon('sentado',5)};if(enc||quietoRaton>60)pide();else irAlRaton(pide);return true}
@@ -124,7 +124,7 @@ function acabaFoco(){const{min}=vida.foco;vida.foco=null;cuentan('foco');cuentan
 
 // --- recordatorios ---
 const inactivo=()=>inactivoApp??quietoRaton;   // segundos sin tocar el ordenador
-function ponAviso(a){const v=avisoValido(a);if(!v||vida.avisos.length>=20)return;vida.avisos.push(v);vida.avisos.sort((p,q)=>p.cuando-q.cuando);dice(TXT[idioma].apuntado);guardaVida()}
+function ponAviso(a){const v=avisoValido(a);if(!v||vida.avisos.length>=20)return;v.id=Math.max(0,...vida.avisos.map(q=>q.id))+1;vida.avisos.push(v);vida.avisos.sort((p,q)=>p.cuando-q.cuando);dice(TXT[idioma].apuntado);guardaVida()}
 function quitaAviso(id){vida.avisos=vida.avisos.filter(a=>a.id!=id);guardaVida()}
 // Si no estás delante, espera a que vuelvas para decírtelo.
 function revisaAvisos(){if(avisando||inactivo()>60)return;const n=ahora(),a=vida.avisos.find(q=>q.cuando<=n);if(!a)return;

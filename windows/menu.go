@@ -3,6 +3,7 @@
 package main
 
 import (
+	"fmt"
 	"strings"
 )
 
@@ -29,6 +30,13 @@ func (c *constructor) pon(menu uintptr, titulo string, marcado bool, accion func
 	llama(user32, "AppendMenuW", menu, marcas, uintptr(len(c.acciones)), ptr(texto(strings.ReplaceAll(titulo, "&", "&&"))))
 }
 
+// submenu se destruye solo al destruir el menú que lo contiene.
+func (c *constructor) submenu(menu uintptr, titulo string) uintptr {
+	s := llama(user32, "CreatePopupMenu")
+	llama(user32, "AppendMenuW", menu, 0x10, s, ptr(texto(titulo)))
+	return s
+}
+
 func (c *constructor) raya(menu uintptr) { llama(user32, "AppendMenuW", menu, 0x800, 0, 0) }
 
 func (g *gatito) menu() {
@@ -38,17 +46,42 @@ func (g *gatito) menu() {
 	g.enMenu = true
 	defer func() { g.enMenu = false }()
 	c, m := &constructor{}, llama(user32, "CreatePopupMenu")
+	accion := func(menu uintptr, es, en, a string) { c.pon(menu, T(es, en), false, func() { g.accion(a) }) }
+	orden := func(menu uintptr, es, en, o string) { c.pon(menu, T(es, en), false, func() { g.orden(o) }) }
 	c.pon(m, T("Abrir Deskitty…", "Open Deskitty…"), false, g.abreVentana)
 	c.raya(m)
-	for _, o := range [][3]string{{"Ven aquí", "Come here", "ven"}, {"Dar de comer", "Feed", "comer"}, {"Lanzar pelota", "Throw ball", "pelota"},
-		{"Puntero láser", "Laser pointer", "laser"}, {"Caja de cartón", "Cardboard box", "caja"}, {"Arañar", "Scratch", "rascar"},
-		{"Esconderse", "Hide", "esconder"}, {"A dormir", "Go to sleep", "dormir"}, {"Borrar arañazos", "Clear scratches", "limpiar"}} {
-		accion := o[2]
-		c.pon(m, T(o[0], o[1]), false, func() { g.accion(accion) })
+	accion(m, "Ven aquí", "Come here", "ven")
+	accion(m, "Dar de comer", "Feed", "comer")
+	accion(m, "A dormir", "Go to sleep", "dormir")
+	jugar := c.submenu(m, T("Jugar", "Play"))
+	accion(jugar, "Pelota", "Ball", "pelota")
+	accion(jugar, "Puntero láser", "Laser pointer", "laser")
+	orden(jugar, "Pluma", "Feather", `{"juguete":"pluma"}`)
+	orden(jugar, "Mariposa", "Butterfly", `{"juguete":"mariposa"}`)
+	orden(jugar, "Hierba gatera", "Catnip", `{"juguete":"hierba"}`)
+	accion(jugar, "Caja de cartón", "Cardboard box", "caja")
+	accion(jugar, "Arañar", "Scratch", "rascar")
+	accion(jugar, "Esconderse", "Hide", "esconder")
+	trucos := c.submenu(m, T("Trucos", "Tricks"))
+	orden(trucos, "Choca", "High five", `{"truco":"choca"}`)
+	orden(trucos, "Vuelta", "Spin", `{"truco":"vuelta"}`)
+	orden(trucos, "Salto", "Jump", `{"truco":"salto"}`)
+	orden(trucos, "Panza", "Belly up", `{"truco":"panza"}`)
+	foco := c.submenu(m, T("Concentración", "Focus"))
+	for _, n := range []int{15, 25, 45, 60} {
+		orden(foco, fmt.Sprintf("%d min", n), fmt.Sprintf("%d min", n), fmt.Sprintf(`{"foco":%d}`, n))
+	}
+	orden(foco, "Parar", "Stop", `{"foco":0}`)
+	c.raya(m)
+	accion(m, "Borrar arañazos", "Clear scratches", "limpiar")
+	c.pon(m, T("Sonidos", "Sounds"), g.Sonido, func() { g.Sonido = !g.Sonido; g.ajustes.guarda(g.carpeta); g.aplica(0) })
+	if g.escondido {
+		accion(m, "Mostrar gato", "Show cat", "oculta")
+	} else {
+		accion(m, "Ocultar gato", "Hide cat", "oculta")
 	}
 	c.raya(m)
-	c.pon(m, T("Sonidos", "Sounds"), g.Sonido, func() { g.Sonido = !g.Sonido; g.ajustes.guarda(g.carpeta); g.aplica(0) })
-	c.pon(m, T("Cerrar Deskitty", "Quit Deskitty"), false, func() { g.accion("cerrar") })
+	accion(m, "Cerrar Deskitty", "Quit Deskitty", "cerrar")
 
 	p := cursor()
 	g.alFrente(g.ventana) // sin esto el menú no se cierra al pulsar fuera

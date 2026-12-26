@@ -27,6 +27,8 @@ type ajustes struct {
 	Ahorro   bool    `json:"ahorro"`
 	Descanso int     `json:"descanso"`
 	Carino   float64 `json:"carino"`
+	Mas      string  `json:"mas"`  // aspecto, carácter, volumen… en JSON; lo escribe la ventana (web/panel.js)
+	Vida     string  `json:"vida"` // necesidades, álbum, recordatorios… en JSON; lo escribe el gato (web/vida.js)
 	Visto    bool    `json:"visto"`
 	Pantalla string  `json:"pantalla"` // dónde estaba el gato, para volver a ella
 }
@@ -45,7 +47,11 @@ func leeAjustes(carpeta string) ajustes {
 
 func (a ajustes) guarda(carpeta string) {
 	b, _ := json.MarshalIndent(a, "", "  ")
-	_ = os.WriteFile(filepath.Join(carpeta, "ajustes.json"), b, 0o644)
+	// primero en otro archivo: si el ordenador se apaga a medias, los ajustes de antes siguen enteros
+	final := filepath.Join(carpeta, "ajustes.json")
+	if os.WriteFile(final+".nuevo", b, 0o644) == nil {
+		_ = os.Rename(final+".nuevo", final)
+	}
 }
 
 const (

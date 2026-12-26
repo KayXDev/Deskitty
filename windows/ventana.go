@@ -5,6 +5,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"unsafe"
 
 	"github.com/KayXDev/deskitty/web"
@@ -75,7 +76,13 @@ func (g *gatito) procPanel(h uintptr, tipo uint32, w, l uintptr) uintptr {
 }
 
 func (g *gatito) accion(a string) {
+	switch a { // si estaba oculto, para jugar tiene que salir
+	case "ven", "comer", "pelota", "laser", "caja", "rascar", "esconder", "dormir":
+		g.muestra(true)
+	}
 	switch a {
+	case "oculta":
+		g.muestra(g.escondido)
 	case "listo":
 		g.enviaEstado()
 	case "ven":
@@ -108,13 +115,13 @@ func (g *gatito) accion(a string) {
 // propios son los ajustes que la página puede cambiar.
 var propios = map[string]bool{"color": true, "color2": true, "nombre": true, "nombre2": true, "cuello": true, "cuello2": true,
 	"gorro": true, "gorro2": true, "dos": true, "talla": true, "ventanas": true, "planta": true, "sonido": true,
-	"ahorro": true, "descanso": true, "carino": true}
+	"ahorro": true, "descanso": true, "carino": true, "mas": true, "vida": true}
 
 // delPanel atiende los mensajes de la ventana y también los del gato, que avisa de cuánto cariño te tiene.
 func (g *gatito) delPanel(texto string) {
 	var m struct {
 		Accion, Ajuste string
-		Valor          json.RawMessage
+		Valor, Orden   json.RawMessage
 		Lado           int
 	}
 	if json.Unmarshal([]byte(texto), &m) != nil {
@@ -128,6 +135,10 @@ func (g *gatito) delPanel(texto string) {
 	}
 	if m.Accion != "" {
 		g.accion(m.Accion)
+		return
+	}
+	if len(m.Orden) > 0 {
+		g.orden(string(m.Orden))
 		return
 	}
 	if m.Ajuste == "inicio" {
@@ -151,7 +162,7 @@ func (g *gatito) delPanel(texto string) {
 	g.ajustes.guarda(g.carpeta)
 	saluda := 0
 	switch m.Ajuste {
-	case "carino":
+	case "carino", "vida":
 		g.enviaEstado()
 		return
 	case "nombre":
@@ -166,9 +177,17 @@ func (g *gatito) delPanel(texto string) {
 	g.aplica(saluda)
 }
 
+// orden pasa al gato una orden en JSON: jugar, trucos, concentración o recordatorios (ver orden en web/vida.js).
+func (g *gatito) orden(o string) {
+	if strings.Contains(o, `"truco"`) || strings.Contains(o, `"juguete"`) {
+		g.muestra(true)
+	}
+	g.nav.js("orden(" + o + ")")
+}
+
 func (g *gatito) enviaEstado() {
 	if g.panelNav == nil {
 		return
 	}
-	g.panelNav.js(fmt.Sprintf("estado(Object.assign(%s,{idioma:'%s',inicio:%t}))", g.json(), idioma(), alIniciar()))
+	g.panelNav.js(fmt.Sprintf("estado(Object.assign(%s,{idioma:'%s',inicio:%t,oculto:%t}))", g.json(), idioma(), alIniciar(), g.escondido))
 }
