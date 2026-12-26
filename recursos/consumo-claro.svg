@@ -1,33 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="372" viewBox="0 0 720 372" role="img" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif">
-<title>CPU use by activity: Sleeping 7%, Lying down 9%, Sitting 12%, Grooming 27%, Walking 23%, Running 26% of one core</title>
+<title>CPU use by activity: Sleeping 5%, Lying down 6%, Sitting 11%, Grooming 10%, Walking 18%, Running 23% of one core</title>
 <rect width="720" height="372" rx="10" fill="#ffffff"/>
 <text x="24" y="36" font-size="18" font-weight="600" fill="#191919">CPU use by activity</text>
 <text x="24" y="58" font-size="13" fill="#666666">Share of one CPU core. Lower is better.</text>
 <text x="24" y="95" font-size="14" fill="#191919">Sleeping</text>
 <text x="174" y="95" font-size="12" text-anchor="end" fill="#666666">11 fps</text>
-<path d="M190 80h92.8a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-92.8z" fill="#257de0"/>
-<text x="294.8" y="95" font-size="14" font-weight="600" fill="#191919">7%</text>
+<path d="M190 80h67.9a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-67.9z" fill="#257de0"/>
+<text x="269.9" y="95" font-size="14" font-weight="600" fill="#191919">5%</text>
 <text x="24" y="133" font-size="14" fill="#191919">Lying down</text>
 <text x="174" y="133" font-size="12" text-anchor="end" fill="#666666">17 fps</text>
-<path d="M190 118h128.0a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-128.0z" fill="#257de0"/>
-<text x="330.0" y="133" font-size="14" font-weight="600" fill="#191919">9%</text>
+<path d="M190 118h88.4a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-88.4z" fill="#257de0"/>
+<text x="290.4" y="133" font-size="14" font-weight="600" fill="#191919">6%</text>
 <text x="24" y="171" font-size="14" fill="#191919">Sitting</text>
 <text x="174" y="171" font-size="12" text-anchor="end" fill="#666666">20 fps</text>
-<path d="M190 156h169.0a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-169.0z" fill="#257de0"/>
-<text x="371.0" y="171" font-size="14" font-weight="600" fill="#191919">12%</text>
+<path d="M190 156h154.4a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-154.4z" fill="#257de0"/>
+<text x="356.4" y="171" font-size="14" font-weight="600" fill="#191919">11%</text>
 <text x="24" y="209" font-size="14" fill="#191919">Grooming</text>
-<text x="174" y="209" font-size="12" text-anchor="end" fill="#666666">60 fps</text>
-<path d="M190 194h392.0a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-392.0z" fill="#257de0"/>
-<text x="594.0" y="209" font-size="14" font-weight="600" fill="#191919">27%</text>
+<text x="174" y="209" font-size="12" text-anchor="end" fill="#666666">30 fps</text>
+<path d="M190 194h138.2a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-138.2z" fill="#257de0"/>
+<text x="340.2" y="209" font-size="14" font-weight="600" fill="#191919">10%</text>
 <text x="24" y="247" font-size="14" fill="#191919">Walking</text>
 <text x="174" y="247" font-size="12" text-anchor="end" fill="#666666">60 fps</text>
-<path d="M190 232h328.9a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-328.9z" fill="#257de0"/>
-<text x="530.9" y="247" font-size="14" font-weight="600" fill="#191919">23%</text>
+<path d="M190 232h262.9a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-262.9z" fill="#257de0"/>
+<text x="464.9" y="247" font-size="14" font-weight="600" fill="#191919">18%</text>
 <text x="24" y="285" font-size="14" fill="#191919">Running</text>
 <text x="174" y="285" font-size="12" text-anchor="end" fill="#666666">60 fps</text>
-<path d="M190 270h381.7a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-381.7z" fill="#257de0"/>
-<text x="583.7" y="285" font-size="14" font-weight="600" fill="#191919">26%</text>
+<path d="M190 270h334.8a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-334.8z" fill="#257de0"/>
+<text x="536.8" y="285" font-size="14" font-weight="600" fill="#191919">23%</text>
 <path d="M190 74v226" stroke="#e4e4e4"/>
-<text x="24" y="330" font-size="12" fill="#666666">Whole browser process, median of 3 runs. Headless Chromium on a 2-core Linux server</text>
+<text x="24" y="330" font-size="12" fill="#666666">Whole browser process, median of 3 runs. Headless Chromium on a 4-core Linux server</text>
 <text x="24" y="348" font-size="12" fill="#666666">without a GPU, mouse still, one cat. Not measured on a Mac.</text>
 </svg>
